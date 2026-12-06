@@ -144,3 +144,182 @@ mindmap
 
 ---
 
+## 🚀 Quick Start & Deployment
+
+### 1. Configure a Provider
+
+#### 🆓 Option A: ListenBrainz (Recommended — Free &amp; No API Key)
+1. Create a free account at **[ListenBrainz](https://listenbrainz.org)**.
+2. Connect Spotify in **ListenBrainz Settings → Music Services** (or use **Web Scrobbler** / **Pano Scrobbler**).
+3. Set `LISTENBRAINZ_USERNAME=<your_username>` in your `.env` or cloud environment variables.
+
+#### 🎵 Option B: Spotify Direct
+1. Generate your refresh token using **[Spotify Refresh Token Generator](https://spotify-refresh-token-generator.onrender.com)**.
+2. Set `CLIENT_ID`, `CLIENT_SECRET`, and `REFRESH_TOKEN`.
+
+#### 📻 Option C: Last.fm (Requires Last.fm Pro from Dec 1, 2026)
+1. Create an API key at **[Last.fm API](https://www.last.fm/api/account/create)**.
+2. Set `LASTFM_API_KEY` and `LASTFM_USERNAME`.
+
+---
+
+### 2. Deploy to the Cloud
+
+| Platform | Deploy | Config File |
+| :--- | :--- | :--- |
+| **Vercel** *(Recommended)* | [![Deploy to Vercel](https://img.shields.io/badge/Deploy%20to%20Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/new/clone?repository-url=https://github.com/SahooShuvranshu/Music-Status-Banner) | [source/vercel.json](source/vercel.json) |
+| **Render** | [![Deploy to Render](https://img.shields.io/badge/Deploy%20to%20Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://render.com/deploy?repo=https://github.com/SahooShuvranshu/Music-Status-Banner) | [render.yaml](render.yaml) |
+| **Railway** | [![Deploy on Railway](https://img.shields.io/badge/Deploy%20on%20Railway-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](https://railway.app/new/template?template=https%3A%2F%2Fgithub.com%2FSahooShuvranshu%2FMusic-Status-Banner) | [railway.json](railway.json) |
+
+<details>
+<summary><b>🏠 Local Development &amp; Docker</b></summary>
+
+#### Local Python Setup
+```bash
+git clone https://github.com/SahooShuvranshu/Music-Status-Banner.git
+cd Music-Status-Banner
+
+python3 -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r source/requirements.txt
+
+# Create source/.env with LISTENBRAINZ_USERNAME=your_username
+DEV_SERVER=1 python source/main.py
+```
+
+#### Docker
+```bash
+docker build -t music-status-banner ./source
+docker run -p 8080:8080 -e LISTENBRAINZ_USERNAME=your_username music-status-banner
+```
+</details>
+
+---
+
+## 🎨 Customization
+
+Append query parameters to your banner URL (or use the interactive builder at `/about`):
+
+| Parameter | Options | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `provider` | `auto`, `listenbrainz`, `spotify`, `lastfm` | `auto` | Music data provider (`listenbrainz` is free &amp; keyless). |
+| `source` | `auto`, `spotify`, `youtube`, `ytmusic`, `soundcloud`, `apple`, `listenbrainz`, `lastfm` | `auto` | Platform icon badge (auto-detected from ListenBrainz metadata). |
+| `theme` | `light`, `dark`, `glass`, `apple`, `tokyo`, `catppuccin`, `retro` | `light` | Card surface &amp; text contrast theme. |
+| `layout` | `card`, `compact`, `minimal` | `card` | Card geometry (`160px` card, `88px` compact strip, or `140px` minimal). |
+| `eq_style` | `bars`, `wave`, `none` | `bars` | Equalizer visualizer style (bars, centered wave, or none). |
+| `width` | `400`–`800` | `495` | Custom SVG card width in pixels. |
+| `recently_playing` | `true`, `false` | `true` | Fall back to the last played track when idle. |
+| `adaptive` | `true`, `false` | `false` | Tint equalizer &amp; glass background to match album art. |
+| `blur` | `true`, `false` | `false` | Blurred album art background layer. |
+| `spin` | `true`, `false` | `false` | Rotating vinyl record animation on cover art. |
+| `eq_color` | `Hex` (e.g. `0000FF`), `rainbow` | `1ED760` | Equalizer bar color or animated spectrum. |
+| `scan` | `true`, `false` | `false` | Embed Spotify Scannable code *(Spotify provider only)*. |
+
+---
+
+## 🎭 Style Gallery
+
+<div align="center">
+
+| Style | Preview |
+| :--- | :--- |
+| **Default (Light)**<br>`/` | ![Default](https://music-status-banner.vercel.app/) |
+| **Midnight (Dark)**<br>`/?theme=dark` | ![Dark](https://music-status-banner.vercel.app/?theme=dark) |
+| **Glassmorphism + Adaptive**<br>`/?theme=glass&adaptive=true` | ![Adaptive Glass](https://music-status-banner.vercel.app/?theme=glass&adaptive=true) |
+| **Blur + Rainbow + Spin**<br>`/?blur=true&eq_color=rainbow&spin=true` | ![Blur Rainbow Spin](https://music-status-banner.vercel.app/?blur=true&eq_color=rainbow&spin=true) |
+
+</div>
+
+---
+
+## 🛠️ Embed in Your GitHub Profile
+
+Replace `https://your-url.com` with your deployed instance URL:
+
+```markdown
+[![Now Playing](https://your-url.com/?theme=glass&adaptive=true&recently_playing=true)](https://your-url.com/about)
+```
+
+---
+
+## 📁 Project Structure
+
+```text
+Music-Status-Banner/
+├── .github/
+│   ├── FUNDING.yml                        # GitHub Sponsors config
+│   └── workflows/ci.yml                   # Automated test & syntax CI workflow
+├── docs/
+│   ├── index.html                         # Static GitHub Pages showcase & URL builder
+│   └── .nojekyll                          # Bypass Jekyll processing on GitHub Pages
+├── Images/
+│   └── logo.png                           # Project logo
+├── source/
+│   ├── app/
+│   │   ├── __init__.py                    # Flask app factory & routes (/, /about, /health, /favicon.ico)
+│   │   ├── modules/
+│   │   │   ├── base64.py                  # Loads static Base64 text assets
+│   │   │   ├── colors.py                  # Brand hex constants & rainbow spectrum
+│   │   │   ├── environment_variables.py   # Loads .env & provider credential checks
+│   │   │   ├── functions.py               # API clients, caching, image/color & widget prep
+│   │   │   ├── parsed_arguments.py        # Query parameter validation (ParsedArgs, THEME, PROVIDER)
+│   │   │   └── paths.py                   # Root directory path resolution
+│   │   ├── static/
+│   │   │   └── base64/
+│   │   │       ├── placeholder_image.txt
+│   │   │       ├── placeholder_scan_code.txt
+│   │   │       └── spotify_logo.txt
+│   │   └── templates/
+│   │       ├── about.html                 # Interactive showcase & URL builder (/about)
+│   │       └── widget.html                # Dynamic SVG banner template (/)
+│   ├── main.py                            # Local dev (Flask) & prod (Gunicorn) entrypoint
+│   ├── .env.example                       # Environment variable template
+│   ├── requirements.txt                   # Python dependencies (Flask, Pillow, requests, etc.)
+│   ├── runtime.txt                        # Python runtime version
+│   ├── Procfile                           # Heroku process command
+│   ├── Dockerfile                         # Container build definition
+│   ├── .dockerignore                      # Docker ignore rules
+│   ├── .mypy.ini                          # Strict mypy type-checking config
+│   └── vercel.json                        # Vercel serverless routing config
+├── app.json                               # Heroku / container deployment manifest
+├── railway.json                           # Railway deployment config
+├── render.yaml                            # Render deployment config
+├── requirements.txt                       # Root requirements reference
+├── tests/
+│   └── test_app.py                        # Unit & Flask integration test suite
+├── CONTRIBUTING.md                        # Contribution guidelines
+├── CODE_OF_CONDUCT.md                     # Community standards
+├── SECURITY.md                            # Security & vulnerability policy
+├── LICENSE                                # GPL-3.0 license
+└── README.md                              # Project documentation
+```
+
+---
+
+## 🌟 Star History
+
+<div align="center">
+
+<a href="https://www.star-history.com/?repos=SahooShuvranshu%2FMusic-Status-Banner&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=SahooShuvranshu/Music-Status-Banner&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=SahooShuvranshu/Music-Status-Banner&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=SahooShuvranshu/Music-Status-Banner&type=date&legend=top-left" />
+ </picture>
+</a>
+
+</div>
+
+---
+
+## 🤝 Community &amp; Support
+
+- **Email**: [contact@sahooshuvranshu.is-a.dev](mailto:contact@sahooshuvranshu.is-a.dev)
+- **Discord**: [Join Community Server](https://discord.gg/EdbUJHNv9J)
+- **Issues**: [Report a Bug or Request a Feature](https://github.com/SahooShuvranshu/Music-Status-Banner/issues)
+- **Contribute**: Read [CONTRIBUTING.md](CONTRIBUTING.md)
+
+<div align="center">
+  <p>&copy; 2026 SahooShuvranshu. Licensed under <a href="LICENSE">GPL-3.0</a>.</p>
+  <p><i>Independent Open Source Project. Not affiliated with Spotify AB, ListenBrainz (MetaBrainz), or Last.fm.</i></p>
+</div>
