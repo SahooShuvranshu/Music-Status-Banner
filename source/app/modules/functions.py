@@ -370,3 +370,72 @@ class WidgetGenerator:
         """
 
 
+def parse_request_args(request_args: MultiDict[str, str]) -> ParsedArgs:
+    """Parse the request args into a ParsedArgs object."""
+    parsed_request_args: dict[str, Any] = ParsedArgs.parse_request_args(request_args)
+    return ParsedArgs(**parsed_request_args)
+
+def clean_track_title(title: str, artist: str = "") -> str:
+    """Strip common YouTube/video suffixes and redundant 'Artist - ' prefixes."""
+    cleaned = title.strip()
+    if artist:
+        prefix = f"{artist.strip()} - "
+        if cleaned.lower().startswith(prefix.lower()) and len(cleaned) > len(prefix):
+            cleaned = cleaned[len(prefix):].strip()
+    cleaned = TITLE_NOISE_PATTERN.sub("", cleaned)
+    return " ".join(cleaned.split()) or title
+
+
+def _parse_iso_timestamp(value: Any) -> int:
+    """Parse an ISO-8601 timestamp string into Unix seconds, returning 0 on failure."""
+    if not isinstance(value, str) or not value:
+        return 0
+    try:
+        return int(datetime.fromisoformat(value).timestamp())
+    except ValueError:
+        return 0
+
+
+def get_spotify_track(spotify_api: SpotifyAPI, recently_playing: bool = False) -> dict[str, Any] | None:
+    """Get the currently playing track from Spotify, with optional fallback to recently played."""
+    now_playing: dict[str, Any] = spotify_api.make_request(
+        "me/player/currently-playing"
+    )
+    
+    now_playing_track = now_playing.get("item")
+    is_active = now_playing.get("is_playing", False)
+
+    # If something is playing, return it
+    if isinstance(now_playing_track, dict) and is_active:
+        progress_ms = now_playing.get("progress_ms")
+        return {
+            **now_playing_track,
+            "is_live": True,
+            "played_at": int(time()),
+            "progress_ms": int(progress_ms) if isinstance(progress_ms, (int, float)) else 0,
+        }
+
+    # If nothing is playing and we don't want history, return None (Not Listening)
+    if not recently_playing:
+        return None
+
+    # Fallback to recently played if requested
+    recently_played: dict[str, Any] = spotify_api.make_request(
+        "me/player/recently-played?limit=1"
+    )
+    items: list[dict[str, Any]] = recently_played.get("items", [])
+    if not items:
+        return None
+
+    # Strictly return the track dictionary or None
+    track_item = items[0].get("track")
+    if isinstance(track_item, dict):
+        return {
+            **track_item,
+            "is_live": False,
+            "played_at": _parse_iso_timestamp(items[0].get("played_at")),
+            "progress_ms": 0,
+        }
+    return None
+
+
