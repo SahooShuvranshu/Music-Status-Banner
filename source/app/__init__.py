@@ -65,3 +65,108 @@ def _render_error_svg(
     return resp
 
 
+def create_app() -> Flask:
+    app: Flask = Flask(__name__)
+
+    @app.after_request
+    def add_security_headers(resp: Response) -> Response:
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        resp.headers.setdefault("Access-Control-Allow-Origin", "*")
+        return resp
+
+    @app.route("/about")
+    def about() -> Response:
+        """Display setup instructions as well as the current song."""
+        try:
+            resp: Response = Response(
+                response=make_about_page(),
+                mimetype="text/html",
+            )
+            resp.headers["Cache-Control"] = "s-maxage=1"
+            return resp
+        except Exception:
+            logger.exception("Error loading about page")
+            error_html = (
+                "<!DOCTYPE html><html><body>"
+                "<h1>Unable to Load Showcase</h1>"
+                "<p>Please verify server configuration and try again.</p>"
+                "</body></html>"
+            )
+            err_resp = Response(response=error_html, mimetype="text/html", status=500)
+            err_resp.headers["Cache-Control"] = "no-store"
+            return err_resp
+
+    @app.route("/favicon.ico")
+    def favicon() -> Response:
+        resp: Response = Response(response=FAVICON_SVG, mimetype="image/svg+xml")
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+
+    @app.route("/logo.png")
+    def logo_png() -> Response:
+        logo_bytes = (app.static_folder or "") + "/logo.png"
+        with open(logo_bytes, "rb") as f:
+            resp: Response = Response(response=f.read(), mimetype="image/png")
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+
+    @app.route("/link")
+    def link_alias() -> Response:
+        """Backward-compatible alias for /about."""
+        return about()
+
+    @app.route(rule="/", defaults={"path": ""})
+    @app.route(rule="/<path:path>")
+    def catch_all(path: str) -> Response:
+        """Catch all requests and return the rendered SVG."""
+        try:
+            svg_body = make_svg_widget()
+            etag = blake2b(svg_body.encode("utf-8"), digest_size=16).hexdigest()
+            if request.if_none_match.contains(etag):
+                not_mod = Response(status=304)
+                not_mod.set_etag(etag)
+                not_mod.headers["Cache-Control"] = "s-maxage=1"
+                return not_mod
+            resp: Response = Response(
+                response=svg_body,
+                mimetype="image/svg+xml",
+            )
+            resp.set_etag(etag)
+            resp.headers["Cache-Control"] = "s-maxage=1"
+            return resp
+        except (ValueError, TypeError) as exc:
+            return _render_error_svg(
+                badge="INVALID PARAMETER",
+                title="Invalid Banner Parameter",
+                subtitle="Check theme, provider, eq_color, or username.",
+                detail=str(exc),
+                accent="#fbbf24",
+                status=400,
+            )
+        except OSError as exc:
+            return _render_error_svg(
+                badge="SETUP REQUIRED",
+                title="No Music Provider Configured",
+                subtitle="Set LISTENBRAINZ_USERNAME or pass ?username=...",
+                detail=str(exc),
+                accent="#1ed760",
+                status=503,
+            )
+        except Exception:
+            logger.exception("Error rendering widget")
+            return _render_error_svg(
+                badge="PROVIDER ERROR",
+                title="Unable to Fetch Playback Data",
+                subtitle="Upstream API timed out or rejected the key.",
+                detail="Check provider credentials or try ListenBrainz.",
+                accent="#f87171",
+                status=502,
+            )
+
+    @app.route("/health")
+    def health() -> Response:
+        """Health check endpoint."""
+        return Response(response="OK", mimetype="text/plain", status=200)
+
+    return app
