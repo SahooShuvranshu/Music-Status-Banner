@@ -9,6 +9,7 @@
     <link rel="icon" type="image/png" href="/logo.png" />
     <style>
       :root {
+        color-scheme: dark;
         --bg: #050507;
         --glass: rgba(18, 18, 22, 0.62);
         --glass-strong: rgba(24, 24, 29, 0.76);
@@ -120,7 +121,7 @@
       }
 
       .pill-nav {
-        max-width: 1060px;
+        max-width: 1080px;
         margin: 0 auto;
         padding: 8px 10px 8px 16px;
         border-radius: 999px;
@@ -151,15 +152,12 @@
       .nav-links {
         display: flex;
         align-items: center;
+        justify-content: center;
         gap: 4px;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
+        flex-wrap: wrap;
       }
 
-      .nav-links::-webkit-scrollbar { display: none; }
-      .nav-links a { white-space: nowrap; flex-shrink: 0; }
+      .nav-links a { white-space: nowrap; }
 
       .nav-links a {
         color: var(--muted);
@@ -190,7 +188,7 @@
       .container {
         max-width: 1120px;
         margin: 0 auto;
-        padding: 44px 20px 80px;
+        padding: 28px 20px 80px;
       }
 
       /* Liquid Glass Surface */
@@ -207,8 +205,8 @@
       .hero {
         position: relative;
         text-align: center;
-        margin: 0 auto 36px;
-        padding: 48px 28px 38px;
+        margin: 0 auto 32px;
+        padding: 36px 32px;
         overflow: hidden;
       }
 
@@ -216,66 +214,89 @@
         content: "";
         position: absolute;
         inset: 0;
-        background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(255, 255, 255, 0.14), transparent 65%);
+        background: radial-gradient(ellipse 75% 55% at 50% 0%, rgba(255, 255, 255, 0.13), transparent 65%);
         pointer-events: none;
       }
 
       .hero-inner {
         position: relative;
         z-index: 1;
-        max-width: 1020px;
-        margin: 0 auto;
         display: grid;
         grid-template-columns: 1fr;
-        gap: 28px;
+        gap: 24px;
         align-items: center;
       }
 
       .hero-copy {
         text-align: center;
-      }
-
-      @media (min-width: 920px) {
-        .hero-inner {
-          grid-template-columns: 1.05fr 0.95fr;
-          text-align: left;
-          gap: 36px;
-        }
-        .hero-copy { text-align: left; }
-        .hero-logo { margin: 0 0 18px; }
-        .hero-actions { justify-content: flex-start; }
-        .hero-pills { justify-content: flex-start; }
-      }
-
-      .hero-logo {
-        width: 60px;
-        height: 60px;
-        margin: 0 auto 18px;
-        border-radius: 18px;
         display: flex;
+        flex-direction: column;
         align-items: center;
-        justify-content: center;
-        background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
       }
 
-      .hero-logo img {
-        border-radius: 12px;
+      .hero-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(20px);
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #e4e4e7;
+        margin-bottom: 14px;
+        white-space: nowrap;
+      }
+
+      .hero-chip .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 10px var(--accent);
+        flex-shrink: 0;
+      }
+
+      .hero h1 {
+        font-size: clamp(1.95rem, 4.4vw, 3.35rem);
+        font-weight: 700;
+        letter-spacing: -0.045em;
+        line-height: 1.06;
+        margin-bottom: 14px;
+        background: linear-gradient(180deg, #ffffff 0%, #a1a1aa 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .hero p {
+        color: var(--muted);
+        font-size: clamp(0.95rem, 1.8vw, 1.06rem);
+        max-width: 520px;
+        margin: 0 0 18px;
+      }
+
+      .hero-actions {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        width: 100%;
       }
 
       .hero-pills {
         display: flex;
         justify-content: center;
         flex-wrap: wrap;
-        gap: 8px;
-        margin: 22px auto 26px;
+        gap: 7px;
+        margin-top: 16px;
       }
 
       .hero-pill {
-        padding: 6px 13px;
+        padding: 5px 11px;
         border-radius: 999px;
-        font-size: 0.76rem;
+        font-size: 0.73rem;
         font-weight: 600;
         color: #d4d4d8;
         background: rgba(255, 255, 255, 0.06);
@@ -284,68 +305,78 @@
       }
 
       .hero-showcase {
-        max-width: 540px;
+        width: 100%;
+        max-width: 520px;
         margin: 0 auto;
-        padding: 16px;
+        padding: 14px;
         border-radius: var(--r-lg);
-        background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.1), rgba(5, 5, 8, 0.72));
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        box-shadow: 0 24px 54px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(5, 5, 8, 0.78));
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 24px 54px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      }
+
+      .hero-showcase-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 4px 10px;
+        font-size: 0.72rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .hero-showcase-bar code {
+        color: #e4e4e7;
+        font-size: 0.7rem;
+        background: rgba(255, 255, 255, 0.08);
+        padding: 2px 8px;
+        border-radius: 999px;
       }
 
       .hero-showcase img {
         display: block;
         width: 100%;
         height: auto;
-        border-radius: 10px;
+        border-radius: 12px;
       }
 
-      .hero-chip {
-        display: inline-flex;
-        align-items: center;
+      .hero-showcase-meta {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
         gap: 8px;
-        padding: 7px 16px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        backdrop-filter: blur(20px);
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: #e4e4e7;
-        margin-bottom: 20px;
+        margin-top: 12px;
       }
 
-      .hero-chip .dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 0 12px var(--accent);
+      .hero-stat {
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        text-align: center;
       }
 
-      .hero h1 {
-        font-size: clamp(2.3rem, 6vw, 4rem);
-        font-weight: 700;
-        letter-spacing: -0.045em;
-        line-height: 1.06;
-        margin-bottom: 18px;
-        background: linear-gradient(180deg, #ffffff 0%, #a1a1aa 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
+      .hero-stat strong {
+        display: block;
+        font-size: 0.85rem;
+        color: #fff;
       }
 
-      .hero p {
+      .hero-stat span {
+        font-size: 0.68rem;
         color: var(--muted);
-        font-size: clamp(1rem, 2.2vw, 1.15rem);
-        max-width: 640px;
-        margin: 0 auto 24px;
       }
 
-      .hero-actions {
-        display: flex;
-        justify-content: center;
-        gap: 12px;
-        flex-wrap: wrap;
+      @media (min-width: 920px) {
+        .hero-inner {
+          grid-template-columns: 1.02fr 0.98fr;
+          gap: 32px;
+        }
+        .hero-copy {
+          text-align: left;
+          align-items: flex-start;
+        }
+        .hero-actions { justify-content: flex-start; }
+        .hero-pills { justify-content: flex-start; }
       }
 
       .btn {
@@ -477,7 +508,7 @@
           gap: 8px;
         }
         .brand { justify-content: center; }
-        .nav-links { justify-content: flex-start; padding-bottom: 2px; }
+        .nav-links { justify-content: center; gap: 4px; }
         .container { padding: 24px 14px 56px; }
         .section-pad { padding: 22px 16px; }
         .hero { padding: 30px 18px 24px; }
@@ -487,8 +518,8 @@
       }
 
       @media (max-width: 480px) {
-        .hero-actions { flex-direction: column; }
-        .hero-actions .btn { width: 100%; }
+        .hero-actions { gap: 8px; }
+        .hero-actions .btn { flex: 1 1 auto; }
       }
 
       .studio-grid > div {
@@ -905,11 +936,7 @@
           padding: 6px 10px;
           font-size: 0.8rem;
         }
-        .hero-actions {
-          flex-direction: column;
-          align-items: stretch;
-        }
-        .hero-actions .btn { width: 100%; }
+        .hero-actions .btn { min-height: 40px; padding: 8px 14px; font-size: 0.82rem; }
         .notice-glass {
           flex-direction: column;
           gap: 10px;
@@ -975,26 +1002,31 @@
       <header class="hero glass">
         <div class="hero-inner">
           <div class="hero-copy">
-            <div class="hero-logo">
-            <img src="/logo.png" width="40" height="40" alt="Music Status Banner" />
-          </div>
-          <div class="hero-chip"><span class="dot"></span> Free &amp; Keyless with ListenBrainz • Pure SVG</div>
-          <h1>Your Music, Frosted in Real Time.</h1>
-          <p>Server-rendered monochrome liquid-glass SVG playback banners crafted for GitHub profiles and personal sites. Powered by <strong>ListenBrainz</strong>, <strong>Spotify</strong>, and <strong>Last.fm</strong>.</p>
-          <div class="hero-actions">
-            <a href="#builder" class="btn btn-apple">Open Studio Builder</a>
-            <a href="#setup" class="btn btn-glass">Quick Config</a>
-            <a href="https://github.com/SahooShuvranshu/Music-Status-Banner" class="btn btn-glass" target="_blank" rel="noopener">View Source</a>
-          </div>
-          <div class="hero-pills">
-            <span class="hero-pill">ListenBrainz Keyless</span>
-            <span class="hero-pill">Spotify &amp; Last.fm</span>
-            <span class="hero-pill">Adaptive Glass &amp; Blur</span>
-            <span class="hero-pill">Pure SVG • Zero JS</span>
-          </div>
+            <div class="hero-chip"><span class="dot"></span> Free &amp; Keyless • Pure SVG</div>
+            <h1>Your Music, Frosted in Real Time.</h1>
+            <p>Monochrome liquid-glass SVG playback banners for GitHub profiles and personal sites. Powered by <strong>ListenBrainz</strong>, <strong>Spotify</strong>, and <strong>Last.fm</strong>.</p>
+            <div class="hero-actions">
+              <a href="#builder" class="btn btn-apple">Open Studio Builder</a>
+              <a href="#setup" class="btn btn-glass">Quick Config</a>
+              <a href="https://github.com/SahooShuvranshu/Music-Status-Banner" class="btn btn-glass" target="_blank" rel="noopener">GitHub</a>
+            </div>
+            <div class="hero-pills">
+              <span class="hero-pill">ListenBrainz Keyless</span>
+              <span class="hero-pill">Adaptive Glass</span>
+              <span class="hero-pill">Zero Client JS</span>
+            </div>
           </div>
           <div class="hero-showcase">
-            <img src="{{ banner_url }}" alt="Live Music Status Banner Showcase" />
+            <div class="hero-showcase-bar">
+              <span>Live Banner Preview</span>
+              <code>?theme=glass&amp;adaptive=true</code>
+            </div>
+            <img src="/?theme=glass&adaptive=true" alt="Live Music Status Banner Showcase" />
+            <div class="hero-showcase-meta">
+              <div class="hero-stat"><strong>3</strong><span>Providers</span></div>
+              <div class="hero-stat"><strong>7+</strong><span>Glass Themes</span></div>
+              <div class="hero-stat"><strong>100%</strong><span>Pure SVG</span></div>
+            </div>
           </div>
         </div>
       </header>
