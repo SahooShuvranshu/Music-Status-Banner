@@ -120,20 +120,19 @@
       }
 
       .pill-nav {
-        max-width: 1000px;
+        max-width: 1060px;
         margin: 0 auto;
         padding: 8px 10px 8px 16px;
         border-radius: 999px;
-        background: rgba(10, 15, 12, 0.72);
-        backdrop-filter: var(--blur);
-        -webkit-backdrop-filter: var(--blur);
-        border: 1px solid var(--rim-white);
-        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        background: linear-gradient(160deg, rgba(24, 24, 30, 0.78), rgba(10, 10, 14, 0.68));
+        backdrop-filter: blur(40px) saturate(190%);
+        -webkit-backdrop-filter: blur(40px) saturate(190%);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 16px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        flex-wrap: wrap;
       }
 
       .brand {
@@ -145,14 +144,22 @@
         font-weight: 700;
         font-size: 0.95rem;
         letter-spacing: -0.02em;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .nav-links {
         display: flex;
         align-items: center;
         gap: 4px;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
       }
+
+      .nav-links::-webkit-scrollbar { display: none; }
+      .nav-links a { white-space: nowrap; flex-shrink: 0; }
 
       .nav-links a {
         color: var(--muted);
@@ -216,8 +223,28 @@
       .hero-inner {
         position: relative;
         z-index: 1;
-        max-width: 780px;
+        max-width: 1020px;
         margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 28px;
+        align-items: center;
+      }
+
+      .hero-copy {
+        text-align: center;
+      }
+
+      @media (min-width: 920px) {
+        .hero-inner {
+          grid-template-columns: 1.05fr 0.95fr;
+          text-align: left;
+          gap: 36px;
+        }
+        .hero-copy { text-align: left; }
+        .hero-logo { margin: 0 0 18px; }
+        .hero-actions { justify-content: flex-start; }
+        .hero-pills { justify-content: flex-start; }
       }
 
       .hero-logo {
@@ -434,6 +461,34 @@
         .studio-grid {
           grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
         }
+        .studio-grid > div:first-child {
+          position: sticky;
+          top: 86px;
+          align-self: start;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .pill-nav {
+          flex-direction: column;
+          align-items: stretch;
+          border-radius: 22px;
+          padding: 10px 12px;
+          gap: 8px;
+        }
+        .brand { justify-content: center; }
+        .nav-links { justify-content: flex-start; padding-bottom: 2px; }
+        .container { padding: 24px 14px 56px; }
+        .section-pad { padding: 22px 16px; }
+        .hero { padding: 30px 18px 24px; }
+        .stage { padding: 24px 12px; min-height: 180px; }
+        .panel { padding: 16px; }
+        footer { padding: 24px 18px; }
+      }
+
+      @media (max-width: 480px) {
+        .hero-actions { flex-direction: column; }
+        .hero-actions .btn { width: 100%; }
       }
 
       .studio-grid > div {
@@ -656,8 +711,11 @@
 
       .bento-tile {
         border-radius: var(--r-lg);
-        background: rgba(255, 255, 255, 0.035);
-        border: 1px solid var(--rim-white);
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(8, 8, 12, 0.55));
+        backdrop-filter: blur(24px) saturate(165%);
+        -webkit-backdrop-filter: blur(24px) saturate(165%);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
         padding: 22px;
         display: flex;
         flex-direction: column;
@@ -666,14 +724,15 @@
       }
 
       .bento-tile:hover {
-        background: rgba(255, 255, 255, 0.05);
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.11), rgba(12, 12, 16, 0.62));
         border-color: var(--rim-bright);
         transform: translateY(-2px);
       }
 
       .bento-tile.featured {
-        background: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(0, 0, 0, 0.35));
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(10, 10, 14, 0.52));
         border-color: rgba(255, 255, 255, 0.34);
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
       }
 
       .step-num {
@@ -713,12 +772,21 @@
       /* Gallery */
       .gallery-card {
         border-radius: var(--r-lg);
-        background: rgba(255, 255, 255, 0.035);
-        border: 1px solid var(--rim-white);
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(8, 8, 12, 0.55));
+        backdrop-filter: blur(20px) saturate(160%);
+        -webkit-backdrop-filter: blur(20px) saturate(160%);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
         padding: 14px;
         display: flex;
         flex-direction: column;
         gap: 10px;
+        transition: var(--ease);
+      }
+
+      .gallery-card:hover {
+        border-color: rgba(255, 255, 255, 0.32);
+        transform: translateY(-2px);
       }
 
       .gallery-card span { font-size: 0.84rem; font-weight: 600; }
@@ -906,7 +974,8 @@
     <main class="container">
       <header class="hero glass">
         <div class="hero-inner">
-          <div class="hero-logo">
+          <div class="hero-copy">
+            <div class="hero-logo">
             <img src="/logo.png" width="40" height="40" alt="Music Status Banner" />
           </div>
           <div class="hero-chip"><span class="dot"></span> Free &amp; Keyless with ListenBrainz • Pure SVG</div>
@@ -922,6 +991,7 @@
             <span class="hero-pill">Spotify &amp; Last.fm</span>
             <span class="hero-pill">Adaptive Glass &amp; Blur</span>
             <span class="hero-pill">Pure SVG • Zero JS</span>
+          </div>
           </div>
           <div class="hero-showcase">
             <img src="{{ banner_url }}" alt="Live Music Status Banner Showcase" />
