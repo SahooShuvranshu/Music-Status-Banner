@@ -752,3 +752,145 @@ def get_listenbrainz_track(
     return None
 
 
+def get_track_with_provider(
+    provider: PROVIDER,
+    recently_playing: bool = False,
+    username: str | None = None,
+) -> tuple[dict[str, Any], str]:
+    """Get a track from Spotify, ListenBrainz, or Last.fm (with short-TTL cache)."""
+    cache_key = f"{provider.value}:{recently_playing}:{username or ''}"
+    cached = TRACK_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    result = _fetch_track_with_provider(provider, recently_playing, username)
+    TRACK_CACHE.set(cache_key, result)
+    return result
+
+
+def _fetch_track_with_provider(
+    provider: PROVIDER,
+    recently_playing: bool = False,
+    username: str | None = None,
+) -> tuple[dict[str, Any], str]:
+    """Fetch a track from Spotify, ListenBrainz, or Last.fm."""
+    spotify_error: Exception | None = None
+    listenbrainz_error: Exception | None = None
+    lastfm_error: Exception | None = None
+    succeeded_provider: str | None = None
+    lb_username = username or ENV_VARS.LISTENBRAINZ_USERNAME
+
+    if provider == PROVIDER.SPOTIFY:
+        if not ENV_VARS.has_spotify():
+            raise OSError("Missing Spotify credentials.")
+        spotify_api = SpotifyAPI(
+            client_id=ENV_VARS.CLIENT_ID or "",
+            client_secret=ENV_VARS.CLIENT_SECRET or "",
+            refresh_token=ENV_VARS.REFRESH_TOKEN or "",
+        )
+        spotify_track = get_spotify_track(spotify_api, recently_playing)
+        return (spotify_track or {}), "spotify"
+
+    if provider == PROVIDER.LISTENBRAINZ:
+        if not lb_username:
+            raise OSError("Missing ListenBrainz username.")
+        lb_api = ListenBrainzAPI(username=lb_username)
+        track = get_listenbrainz_track(lb_api, recently_playing)
+        return (track or {}), "listenbrainz"
+
+    if provider == PROVIDER.LASTFM:
+        if not ENV_VARS.has_lastfm():
+            raise OSError("Missing Last.fm credentials.")
+        lastfm_api = LastFMAPI(
+            api_key=ENV_VARS.LASTFM_API_KEY or "",
+            username=ENV_VARS.LASTFM_USERNAME or "",
+        )
+        track = get_lastfm_track(lastfm_api, recently_playing)
+        return (track or {}), "lastfm"
+
+    if username and not ENV_VARS.has_spotify():
+        try:
+            lb_api = ListenBrainzAPI(username=username)
+            lb_track = get_listenbrainz_track(lb_api, recently_playing)
+            return (lb_track or {}), "listenbrainz"
+        except (RequestException, RuntimeError) as exc:
+            listenbrainz_error = exc
+
+    def _collect_configured(
+        include_recent: bool, stop_on_first: bool = False
+    ) -> list[tuple[dict[str, Any], str]]:
+        nonlocal spotify_error, listenbrainz_error, lastfm_error, succeeded_provider
+        matches: list[tuple[dict[str, Any], str]] = []
+        if ENV_VARS.has_spotify():
+            try:
+                spotify_api = SpotifyAPI(
+                    client_id=ENV_VARS.CLIENT_ID or "",
+                    client_secret=ENV_VARS.CLIENT_SECRET or "",
+                    refresh_token=ENV_VARS.REFRESH_TOKEN or "",
+                )
+                spotify_track = get_spotify_track(spotify_api, include_recent)
+                if spotify_track:
+                    matches.append((spotify_track, "spotify"))
+                    if stop_on_first:
+                        return matches
+                else:
+                    succeeded_provider = succeeded_provider or "spotify"
+            except RequestException as exc:
+                spotify_error = exc
+
+        if lb_username:
+            try:
+                lb_api = ListenBrainzAPI(username=lb_username)
+                lb_track = get_listenbrainz_track(lb_api, include_recent)
+                if lb_track:
+                    matches.append((lb_track, "listenbrainz"))
+                    if stop_on_first:
+                        return matches
+                else:
+                    succeeded_provider = succeeded_provider or "listenbrainz"
+            except (RequestException, RuntimeError) as exc:
+                listenbrainz_error = exc
+
+        if ENV_VARS.has_lastfm():
+            try:
+                lastfm_api = LastFMAPI(
+                    api_key=ENV_VARS.LASTFM_API_KEY or "",
+                    username=ENV_VARS.LASTFM_USERNAME or "",
+                )
+                lastfm_track = get_lastfm_track(lastfm_api, include_recent)
+                if lastfm_track:
+                    matches.append((lastfm_track, "lastfm"))
+                    if stop_on_first:
+                        return matches
+                else:
+                    succeeded_provider = succeeded_provider or "lastfm"
+            except (RequestException, RuntimeError) as exc:
+                lastfm_error = exc
+
+        return matches
+
+    # Pass 1: prefer any provider that is actively playing right now.
+    live_matches = _collect_configured(include_recent=False, stop_on_first=True)
+    if live_matches:
+        return live_matches[0]
+
+    # Pass 2: if nothing is live anywhere, pick the most recently played track across all providers.
+    if recently_playing:
+        recent_matches = _collect_configured(include_recent=True)
+        if recent_matches:
+            return max(
+                recent_matches,
+                key=lambda item: int(item[0].get("played_at") or 0),
+            )
+
+    if succeeded_provider is not None:
+        return {}, succeeded_provider
+
+    if spotify_error or listenbrainz_error or lastfm_error:
+        raise RuntimeError("Unable to fetch track from Spotify, ListenBrainz, or Last.fm.")
+
+    raise OSError(
+        "Missing credentials: set Spotify, ListenBrainz, or Last.fm environment variables."
+    )
+
+
