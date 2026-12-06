@@ -305,3 +305,287 @@ class TestMusicStatusBanner(unittest.TestCase):
             self.assertNotIn(b"<script>alert(1)</script>", resp.data)
             self.assertIn(b"&lt;script&gt;alert(1)&lt;/script&gt;", resp.data)
 
+    def test_youtube_and_soundcloud_detection_and_card_variations(self) -> None:
+        yt_track = normalize_listenbrainz_track(
+            {
+                "track_metadata": {
+                    "track_name": "Lo-Fi Beats",
+                    "artist_name": "ChilledCow",
+                    "additional_info": {
+                        "origin_url": "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+                        "music_service": "music.youtube.com",
+                    },
+                }
+            },
+            is_live=True,
+        )
+        self.assertEqual(yt_track["detected_source"], "ytmusic")
+        self.assertTrue(yt_track["is_live"])
+        self.assertIn("i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", yt_track["album"]["images"][0]["url"])
+
+        sc_oembed = MagicMock()
+        sc_oembed.status_code = 200
+        sc_oembed.json.return_value = {"thumbnail_url": "https://i1.sndcdn.com/artworks-123.jpg"}
+        with patch("app.modules.functions.HTTP_SESSION.get", return_value=sc_oembed):
+            sc_track = normalize_listenbrainz_track(
+                {
+                    "track_metadata": {
+                        "track_name": "Indie Remix",
+                        "artist_name": "SC Artist",
+                        "additional_info": {"origin_url": "https://soundcloud.com/artist/track"},
+                    }
+                },
+                is_live=False,
+            )
+            self.assertEqual(sc_track["detected_source"], "soundcloud")
+            self.assertEqual(
+                sc_track["album"]["images"][0]["url"], "https://i1.sndcdn.com/artworks-123.jpg"
+            )
+
+        with patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "varied"), \
+             patch(
+                 "app.modules.functions.ListenBrainzAPI.get_playing_now",
+                 return_value={
+                     "payload": {
+                         "listens": [
+                             {
+                                 "track_metadata": {
+                                     "track_name": "Synth Song",
+                                     "artist_name": "Tokyo Artist",
+                                     "additional_info": {"origin_url": "https://youtu.be/dQw4w9WgXcQ"},
+                                 }
+                             }
+                         ]
+                     }
+                 },
+             ), \
+             patch("app.modules.functions.ImageLoader.load_base_64_image_from_url", return_value="AAAA"):
+            for url, expected in [
+                ("/?provider=listenbrainz&theme=tokyo&layout=compact&eq_style=wave&width=520", b'height="88"'),
+                ("/?provider=listenbrainz&theme=catppuccin&layout=minimal&eq_style=none", b'height="140"'),
+                ("/?provider=listenbrainz&theme=retro&source=soundcloud", b"#FF5500"),
+            ]:
+                resp = self.client.get(url)
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn(expected, resp.data)
+
+    def test_idle_listenbrainz_in_auto_mode_renders_idle_banner(self) -> None:
+        with patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "SahooShuvransu"), \
+             patch("app.modules.functions.ListenBrainzAPI.get_playing_now", return_value={"payload": {"listens": []}}), \
+             patch("app.modules.functions.ListenBrainzAPI.get_recent_listens", return_value={"payload": {"listens": []}}):
+            resp = self.client.get("/?recently_playing=true")
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(b"Not Listening Anything", resp.data)
+            self.assertIn(b"ListenBrainz", resp.data)
+
+        sp_track = normalize_listenbrainz_track(
+            {
+                "track_metadata": {
+                    "track_name": "DtMF",
+                    "artist_name": "Bad Bunny",
+                    "additional_info": {
+                        "music_service": "spotify.com",
+                        "origin_url": "https://open.spotify.com/track/3sK8wGT43QFpWrvNQsrQya",
+                        "spotify_id": "https://open.spotify.com/track/3sK8wGT43QFpWrvNQsrQya",
+                    },
+                    "mbid_mapping": {"caa_release_mbid": "c9e6b642-a6d9-4b22-8ec1-16c47b6143fc"},
+                }
+            }
+        )
+        self.assertEqual(sp_track["detected_source"], "spotify")
+        self.assertEqual(sp_track["uri"], "spotify:track:3sK8wGT43QFpWrvNQsrQya")
+
+    def test_rainbow_full_spectrum_and_preserved_with_adaptive(self) -> None:
+        with patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "rb"), \
+             patch(
+                 "app.modules.functions.ListenBrainzAPI.get_playing_now",
+                 return_value={
+                     "payload": {
+                         "listens": [
+                             {
+                                 "track_metadata": {
+                                     "track_name": "Prism",
+                                     "artist_name": "Spectrum",
+                                     "additional_info": {"release_mbid": "mbid-rb"},
+                                 }
+                             }
+                         ]
+                     }
+                 },
+             ), \
+             patch("app.modules.functions.ImageLoader.load_base_64_image_from_url", return_value="AAAA"):
+            resp = self.client.get("/?provider=listenbrainz&theme=glass&adaptive=true&eq_color=rainbow&eq_style=wave")
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(b"#FF0000", resp.data)
+            self.assertIn(b"#FF00FF", resp.data)
+            self.assertIn(b"animation: rainbow 2.5s linear infinite", resp.data)
+
+    def test_album_art_fallbacks_include_spotify_oembed_and_deezer(self) -> None:
+        from app.modules.functions import (
+            ART_URL_CACHE,
+            get_base_64_track_image_with_url,
+            normalize_listenbrainz_track,
+        )
+
+        ART_URL_CACHE.clear()
+        with patch("app.modules.functions.get_itunes_cover_art", return_value=""), \
+             patch("app.modules.functions.get_deezer_cover_art", return_value="https://e-cdns-images.dzcdn.net/images/cover/abc/500x500.jpg"):
+            track = normalize_listenbrainz_track(
+                {
+                    "track_metadata": {
+                        "track_name": "Indie Song",
+                        "artist_name": "Indie Artist",
+                        "additional_info": {},
+                    }
+                }
+            )
+        self.assertEqual(
+            track["album"]["images"][0]["url"],
+            "https://e-cdns-images.dzcdn.net/images/cover/abc/500x500.jpg",
+        )
+
+        # Primary Cover Art Archive 404s -> falls back to Spotify oEmbed -> iTunes -> Deezer
+        fake_track = {
+            "name": "Test Track",
+            "artists": [{"name": "Test Artist"}],
+            "id": "43iIQbw5hx986dUEZbr3eN",
+            "album": {"images": [{"url": "https://coverartarchive.org/release/missing/front-250"}]},
+        }
+
+        def fake_load(url: str) -> str:
+            if "coverartarchive.org" in url:
+                raise OSError("404")
+            return f"B64:{url}"
+
+        with patch("app.modules.functions.get_spotify_oembed_cover_art", return_value="https://i.scdn.co/image/test"), \
+             patch("app.modules.functions.get_itunes_cover_art", return_value=""), \
+             patch("app.modules.functions.get_deezer_cover_art", return_value=""), \
+             patch("app.modules.functions.ImageLoader.load_base_64_image_from_url", side_effect=fake_load):
+            encoded, resolved_url = get_base_64_track_image_with_url(fake_track, is_playing=True)
+        self.assertEqual(encoded, "B64:https://i.scdn.co/image/test")
+        self.assertEqual(resolved_url, "https://i.scdn.co/image/test")
+
+    def test_auto_provider_prefers_live_across_all_providers_before_recent(self) -> None:
+        from app.modules.functions import TRACK_CACHE, _fetch_track_with_provider
+        from app.modules.parsed_arguments import PROVIDER
+
+        TRACK_CACHE.clear()
+        with patch("app.modules.functions.ENV_VARS.has_spotify", return_value=True), \
+             patch("app.modules.functions.ENV_VARS.CLIENT_ID", "cid"), \
+             patch("app.modules.functions.ENV_VARS.CLIENT_SECRET", "csec"), \
+             patch("app.modules.functions.ENV_VARS.REFRESH_TOKEN", "rtok"), \
+             patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "SahooShuvransu"), \
+             patch(
+                 "app.modules.functions.get_spotify_track",
+                 side_effect=lambda _api, recent: {"name": "Old Spotify"} if recent else None,
+             ), \
+             patch(
+                 "app.modules.functions.get_listenbrainz_track",
+                 side_effect=lambda _api, recent: {"name": "Live YMusic", "is_live": True},
+             ):
+            track, provider = _fetch_track_with_provider(PROVIDER.AUTO, recently_playing=True)
+        self.assertEqual(provider, "listenbrainz")
+        self.assertEqual(track["name"], "Live YMusic")
+
+        # When nothing is live anywhere, recent fallback still works across providers
+        with patch("app.modules.functions.ENV_VARS.has_spotify", return_value=False), \
+             patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "SahooShuvransu"), \
+             patch("app.modules.functions.ENV_VARS.has_lastfm", return_value=True), \
+             patch("app.modules.functions.ENV_VARS.LASTFM_API_KEY", "k"), \
+             patch("app.modules.functions.ENV_VARS.LASTFM_USERNAME", "u"), \
+             patch("app.modules.functions.get_listenbrainz_track", return_value=None), \
+             patch(
+                 "app.modules.functions.get_lastfm_track",
+                 side_effect=lambda _api, recent: {"name": "Lastfm Recent", "is_live": False} if recent else None,
+             ):
+            track, provider = _fetch_track_with_provider(PROVIDER.AUTO, recently_playing=True)
+        self.assertEqual(provider, "lastfm")
+        self.assertEqual(track["name"], "Lastfm Recent")
+
+    def test_auto_provider_picks_newest_recent_timestamp_and_cleans_title(self) -> None:
+        from app.modules.functions import (
+            TRACK_CACHE,
+            _fetch_track_with_provider,
+            clean_track_title,
+        )
+        from app.modules.parsed_arguments import PROVIDER
+
+        self.assertEqual(clean_track_title("JAWNY - Honeypie (Official Video)", "JAWNY"), "Honeypie")
+        self.assertEqual(clean_track_title("Midnight City [Lyrics]", "M83"), "Midnight City")
+
+        TRACK_CACHE.clear()
+        with patch("app.modules.functions.ENV_VARS.has_spotify", return_value=True), \
+             patch("app.modules.functions.ENV_VARS.CLIENT_ID", "cid"), \
+             patch("app.modules.functions.ENV_VARS.CLIENT_SECRET", "csec"), \
+             patch("app.modules.functions.ENV_VARS.REFRESH_TOKEN", "rtok"), \
+             patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "SahooShuvransu"), \
+             patch(
+                 "app.modules.functions.get_spotify_track",
+                 side_effect=lambda _api, recent: {"name": "Old Spotify", "played_at": 1000} if recent else None,
+             ), \
+             patch(
+                 "app.modules.functions.get_listenbrainz_track",
+                 side_effect=lambda _api, recent: {"name": "Newer YMusic", "played_at": 2000} if recent else None,
+             ):
+            track, provider = _fetch_track_with_provider(PROVIDER.AUTO, recently_playing=True)
+        self.assertEqual(provider, "listenbrainz")
+        self.assertEqual(track["name"], "Newer YMusic")
+
+    def test_progress_bar_clean_title_and_history_layout(self) -> None:
+        with patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "SahooShuvransu"), \
+             patch(
+                 "app.modules.functions.ListenBrainzAPI.get_playing_now",
+                 return_value={
+                     "payload": {
+                         "listens": [
+                             {
+                                 "listened_at": 1700000000,
+                                 "track_metadata": {
+                                     "track_name": "JAWNY - Honeypie (Official Video)",
+                                     "artist_name": "JAWNY",
+                                     "additional_info": {
+                                         "duration_ms": 180000,
+                                         "release_mbid": "mbid-1",
+                                     },
+                                 },
+                             }
+                         ]
+                     }
+                 },
+             ), \
+             patch(
+                 "app.modules.functions.ListenBrainzAPI.get_recent_listens",
+                 return_value={
+                     "payload": {
+                         "listens": [
+                             {"track_metadata": {"track_name": "Track Two", "artist_name": "Artist B"}},
+                             {"track_metadata": {"track_name": "Track Three", "artist_name": "Artist C"}},
+                         ]
+                     }
+                 },
+             ), \
+             patch("app.modules.functions.ImageLoader.load_base_64_image_from_url", return_value="AAAA"):
+            resp_prog = self.client.get("/?provider=listenbrainz&progress=true&clean_title=true")
+            self.assertEqual(resp_prog.status_code, 200)
+            self.assertIn(b"progress-track", resp_prog.data)
+            self.assertIn(b"Honeypie", resp_prog.data)
+            self.assertNotIn(b"(Official Video)", resp_prog.data)
+
+            resp_hist = self.client.get("/?provider=listenbrainz&layout=history&clean_title=true")
+            self.assertEqual(resp_hist.status_code, 200)
+            self.assertIn(b'height="236"', resp_hist.data)
+            self.assertIn(b"history-list", resp_hist.data)
+            self.assertIn(b"Track Two", resp_hist.data)
+            self.assertIn(b"Track Three", resp_hist.data)
+
+            resp_ym = self.client.get("/?provider=listenbrainz&source=ymusic")
+            self.assertEqual(resp_ym.status_code, 200)
+            self.assertIn(b"#FF1E42", resp_ym.data)
+
+            resp_nuc = self.client.get("/?provider=listenbrainz&source=nuclear")
+            self.assertEqual(resp_nuc.status_code, 200)
+            self.assertIn(b"#38BDF8", resp_nuc.data)
+
+
+if __name__ == "__main__":
+    unittest.main()
