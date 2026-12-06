@@ -501,3 +501,148 @@ def get_lastfm_track(lastfm_api: LastFMAPI, recently_playing: bool = False) -> d
     return normalized
 
 
+def get_itunes_cover_art(artist: str, track_name: str) -> str:
+    """Fetch album art URL from the free, keyless iTunes Search API (cached)."""
+    cleaned_track = clean_track_title(track_name, artist)
+    if not artist and not cleaned_track:
+        return ""
+    cache_key = f"itunes:{artist.lower()}:{cleaned_track.lower()}"
+    cached = ART_URL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        response = HTTP_SESSION.get(
+            url="https://itunes.apple.com/search",
+            params={"term": f"{artist} {cleaned_track}".strip(), "entity": "song", "limit": "1"},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        results = response_json_object(response).get("results", [])
+        if results and isinstance(results[0], dict):
+            art_url = results[0].get("artworkUrl100", "")
+            if isinstance(art_url, str) and art_url:
+                hd_url = art_url.replace("100x100bb", "600x600bb")
+                ART_URL_CACHE.set(cache_key, hd_url)
+                return hd_url
+    except (RequestException, ValueError):
+        return ""
+    return ""
+
+
+def get_deezer_cover_art(artist: str, track_name: str) -> str:
+    """Fetch album art URL from the free, keyless Deezer Search API (cached)."""
+    cleaned_track = clean_track_title(track_name, artist)
+    if not artist and not cleaned_track:
+        return ""
+    cache_key = f"deezer:{artist.lower()}:{cleaned_track.lower()}"
+    cached = ART_URL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    query = f'artist:"{artist}" track:"{cleaned_track}"' if artist and cleaned_track else f"{artist} {cleaned_track}".strip()
+    try:
+        response = HTTP_SESSION.get(
+            url="https://api.deezer.com/search",
+            params={"q": query, "limit": "1"},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        results = response_json_object(response).get("data", [])
+        if results and isinstance(results[0], dict):
+            album = results[0].get("album") or {}
+            if isinstance(album, dict):
+                art_url = album.get("cover_big") or album.get("cover_medium") or album.get("cover") or ""
+                if isinstance(art_url, str) and art_url.startswith("https://"):
+                    ART_URL_CACHE.set(cache_key, art_url)
+                    return art_url
+    except (RequestException, ValueError, TypeError):
+        return ""
+    return ""
+
+
+def get_spotify_oembed_cover_art(spotify_track_id: str) -> str:
+    """Fetch Spotify track artwork URL via public keyless oEmbed endpoint (cached)."""
+    if not spotify_track_id:
+        return ""
+    cache_key = f"sp_oembed:{spotify_track_id}"
+    cached = ART_URL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        response = HTTP_SESSION.get(
+            url="https://open.spotify.com/oembed",
+            params={"url": f"https://open.spotify.com/track/{spotify_track_id}"},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        thumb = response_json_object(response).get("thumbnail_url", "")
+        if isinstance(thumb, str) and thumb.startswith("https://"):
+            ART_URL_CACHE.set(cache_key, thumb)
+            return thumb
+    except (RequestException, ValueError, TypeError):
+        return ""
+    return ""
+
+
+def extract_youtube_video_id(origin_url: str) -> str:
+    """Extract a YouTube video ID from standard, short, or YT Music URLs."""
+    if not origin_url:
+        return ""
+    parsed = urlparse(origin_url)
+    host = parsed.netloc.lower()
+    if "youtu.be" in host:
+        candidate = parsed.path.strip("/").split("/")[0]
+        return candidate if YT_ID_PATTERN.match(candidate) else ""
+    if "youtube.com" in host:
+        if parsed.path == "/watch":
+            vid = parse_qs(parsed.query).get("v", [""])[0]
+            return vid if YT_ID_PATTERN.match(vid) else ""
+        parts = [p for p in parsed.path.split("/") if p]
+        if len(parts) >= 2 and parts[0] in {"shorts", "embed", "live"}:
+            return parts[1] if YT_ID_PATTERN.match(parts[1]) else ""
+    return ""
+
+
+def get_soundcloud_cover_art(origin_url: str) -> str:
+    """Fetch SoundCloud track artwork URL via public keyless oEmbed endpoint (cached)."""
+    if not origin_url or "soundcloud.com" not in origin_url.lower():
+        return ""
+    cache_key = f"sc:{origin_url}"
+    cached = ART_URL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        response = HTTP_SESSION.get(
+            url="https://soundcloud.com/oembed",
+            params={"format": "json", "url": origin_url},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        thumb = response_json_object(response).get("thumbnail_url", "")
+        if isinstance(thumb, str) and thumb.startswith("https://"):
+            ART_URL_CACHE.set(cache_key, thumb)
+            return thumb
+    except (RequestException, ValueError, TypeError):
+        return ""
+    return ""
+
+
+def detect_music_source(origin_url: str, music_service: str, default_source: str) -> str:
+    """Detect the upstream music platform from ListenBrainz metadata."""
+    combined = f"{origin_url} {music_service}".lower()
+    if "ymusic" in combined:
+        return "ymusic"
+    if "nuclear" in combined:
+        return "nuclear"
+    if "music.youtube.com" in combined or "ytmusic" in combined or "youtube music" in combined:
+        return "ytmusic"
+    if "youtube.com" in combined or "youtu.be" in combined or "youtube" in combined:
+        return "youtube"
+    if "soundcloud.com" in combined or "soundcloud" in combined:
+        return "soundcloud"
+    if "apple.com" in combined or "apple music" in combined or "itunes" in combined:
+        return "apple"
+    if "spotify.com" in combined or "spotify" in combined:
+        return "spotify"
+    return default_source
+
+
