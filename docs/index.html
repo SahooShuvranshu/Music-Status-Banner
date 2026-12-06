@@ -803,6 +803,357 @@
         }
       }
     </style>
-
   </head>
+  <body>
+    <div class="ambient" aria-hidden="true">
+      <div class="ambient-grid"></div>
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
+    <div class="nav-wrap">
+      <nav class="pill-nav">
+        <a href="#top" class="brand">
+          <img src="./logo.png" width="24" height="24" alt="Music Status Banner" />
+          <span>Music Status Banner</span>
+        </a>
+        <div class="nav-links">
+          <a href="#builder">Studio</a>
+          <a href="#setup">Config</a>
+          <a href="#providers">Providers</a>
+          <a href="#deploy">Deploy</a>
+          <a href="#gallery">Gallery</a>
+          <a href="https://github.com/SahooShuvranshu/Music-Status-Banner" class="nav-cta" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </nav>
+    </div>
+
+    <main class="container" id="top">
+      <header class="hero">
+        <div class="hero-chip"><span class="dot"></span> Free &amp; Keyless with ListenBrainz • Pure SVG</div>
+        <h1>Your Music, Frosted in Real Time.</h1>
+        <p>Server-rendered green &amp; black SVG playback banners crafted for GitHub profiles and personal sites. Powered by <strong>ListenBrainz</strong>, <strong>Spotify</strong>, and <strong>Last.fm</strong>.</p>
+        <div class="hero-actions">
+          <a href="#builder" class="btn btn-apple">Open Studio Builder</a>
+          <a href="#setup" class="btn btn-glass">Quick Config</a>
+          <a href="https://github.com/SahooShuvranshu/Music-Status-Banner" class="btn btn-glass" target="_blank" rel="noopener">View Source</a>
+        </div>
+      </header>
+
+      <div class="stack">
+        <!-- API Notice -->
+        <div class="notice-glass">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div>
+            <strong>API Notice (Spotify &amp; Last.fm Pro):</strong>
+            Spotify restricts free developer API access, and <strong>Last.fm</strong> requires a paid <strong>Last.fm Pro ($4.99/mo)</strong> subscription for API keys starting <strong>December 1, 2026</strong>.
+            For a <strong>100% free, zero-API-key</strong> setup, connect <a href="https://listenbrainz.org" target="_blank" rel="noopener">ListenBrainz</a> (<code>LISTENBRAINZ_USERNAME</code>)—it works with Spotify, Apple Music, YouTube Music, and more!
+          </div>
+        </div>
+
+        <!-- Studio Builder -->
+        <section class="glass section-pad" id="builder">
+          <div class="section-label">Interactive Studio</div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;">
+            <h2 class="section-title" style="margin: 0;">Customize Your Live Banner</h2>
+            <a id="raw-svg-link" href="https://music-status-banner.vercel.app/?theme=glass&adaptive=true" target="_blank" rel="noopener" class="btn btn-glass" style="min-height: 38px; padding: 6px 16px; font-size: 0.82rem;">Open Raw SVG</a>
+          </div>
+
+          <div class="studio-grid">
+            <div>
+              <div class="stage" id="preview-stage">
+                <img id="live-preview-img" src="https://music-status-banner.vercel.app/?theme=glass&adaptive=true" alt="Live Banner Preview" />
+              </div>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <div class="segmented" aria-label="Style presets">
+                  <button type="button" class="seg-btn" onclick="applyPreset('glass', 'card', 'bars', true, false, false, '1ED760', this)">Glass</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('tokyo', 'card', 'wave', false, false, true, '7AA2F7', this)">Tokyo Wave</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('catppuccin', 'compact', 'wave', false, false, false, 'CBA6F7', this)">Compact</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('retro', 'card', 'bars', false, false, true, 'F59E0B', this)">Retro Vinyl</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('apple', 'minimal', 'wave', false, false, false, 'FFFFFF', this)">Apple Minimal</button>
+                </div>
+                <div class="segmented" aria-label="Stage backdrop">
+                  <button type="button" class="seg-btn active" onclick="setStageBg('dark', this)">GitHub Dark</button>
+                  <button type="button" class="seg-btn" onclick="setStageBg('light', this)">GitHub Light</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="field">
+                <label for="opt-base">Your Hosted Instance URL</label>
+                <input id="opt-base" type="url" value="https://music-status-banner.vercel.app" placeholder="https://your-app.vercel.app" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="opt-theme">Theme</label>
+                  <select id="opt-theme">
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                    <option value="glass">Glass</option>
+                    <option value="apple">Apple Red</option>
+                    <option value="tokyo">Tokyo Night</option>
+                    <option value="catppuccin">Catppuccin</option>
+                    <option value="retro">Retro Amber</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-layout">Layout</label>
+                  <select id="opt-layout">
+                    <option value="card">Card (160px)</option>
+                    <option value="compact">Compact (88px)</option>
+                    <option value="minimal">Minimal (140px)</option>
+                    <option value="history">History (236px)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-eq-style">EQ Style</label>
+                  <select id="opt-eq-style">
+                    <option value="bars">Bars</option>
+                    <option value="wave">Wave</option>
+                    <option value="none">None</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-provider">Provider</label>
+                  <select id="opt-provider">
+                    <option value="auto">Auto Cascade</option>
+                    <option value="listenbrainz">ListenBrainz (Free)</option>
+                    <option value="spotify">Spotify Direct</option>
+                    <option value="lastfm">Last.fm (Pro)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-source">Platform Badge</label>
+                  <select id="opt-source">
+                    <option value="auto">Auto Detect</option>
+                    <option value="spotify">Spotify</option>
+                    <option value="youtube">YouTube</option>
+                    <option value="ytmusic">YT Music</option>
+                    <option value="ymusic">YMusic</option>
+                    <option value="nuclear">Nuclear Music</option>
+                    <option value="soundcloud">SoundCloud</option>
+                    <option value="apple">Apple Music</option>
+                    <option value="listenbrainz">ListenBrainz</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-eq">Equalizer Color</label>
+                  <select id="opt-eq">
+                    <option value="1ED760">Spotify Green</option>
+                    <option value="7AA2F7">Tokyo Blue</option>
+                    <option value="CBA6F7">Catppuccin Mauve</option>
+                    <option value="F59E0B">Retro Amber</option>
+                    <option value="FF0000">YouTube Red</option>
+                    <option value="FF5500">SoundCloud Orange</option>
+                    <option value="rainbow">Rainbow</option>
+                    <option value="FFFFFF">Pure White</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="switch-grid">
+                <label class="ios-toggle"><span>recently_playing</span><input type="checkbox" id="opt-recent" checked /></label>
+                <label class="ios-toggle"><span>adaptive</span><input type="checkbox" id="opt-adaptive" /></label>
+                <label class="ios-toggle"><span>blur</span><input type="checkbox" id="opt-blur" /></label>
+                <label class="ios-toggle"><span>spin</span><input type="checkbox" id="opt-spin" /></label>
+                <label class="ios-toggle"><span>scan</span><input type="checkbox" id="opt-scan" /></label>
+                <label class="ios-toggle"><span>progress</span><input type="checkbox" id="opt-progress" /></label>
+                <label class="ios-toggle"><span>clean_title</span><input type="checkbox" id="opt-clean-title" /></label>
+              </div>
+
+              <div>
+                <div class="segmented" style="margin: 0 0 10px;">
+                  <button type="button" class="seg-btn active" onclick="setSnippetMode('url', this)">Direct URL</button>
+                  <button type="button" class="seg-btn" onclick="setSnippetMode('md', this)">Markdown</button>
+                  <button type="button" class="seg-btn" onclick="setSnippetMode('html', this)">HTML</button>
+                </div>
+                <div class="snippet-bar">
+                  <code id="generated-url">https://music-status-banner.vercel.app/?theme=glass&adaptive=true</code>
+                  <button type="button" class="copy-btn" onclick="copySnippet()">Copy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- How It Works Pipeline -->
+        <section class="glass section-pad">
+          <div class="section-label">Architecture</div>
+          <h2 class="section-title">How It Works Under the Hood</h2>
+          <p class="lead">Zero client-side scripts—everything is fetched, normalized, color-analyzed, and rendered server-side into a single SVG.</p>
+          <div class="bento">
+            <div class="bento-tile">
+              <span class="step-num">01 / CASCADE</span>
+              <h3>Multi-Provider Sync</h3>
+              <p>Queries <strong>Spotify → ListenBrainz → Last.fm</strong> automatically so your banner stays live even if one service is idle.</p>
+            </div>
+            <div class="bento-tile">
+              <span class="step-num">02 / ENRICH</span>
+              <h3>Artwork &amp; Color Engine</h3>
+              <p>Falls back to <strong>Cover Art Archive</strong> &amp; <strong>iTunes Search API</strong>, Base64-inlines art, and extracts dominant colors via Pillow.</p>
+            </div>
+            <div class="bento-tile featured">
+              <span class="step-num">03 / RENDER</span>
+              <h3>Pure 495×160 SVG</h3>
+              <p>Streams a self-contained SVG with CSS vinyl spin, animated equalizer bars, and `1s` edge caching for GitHub.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interactive .env Configurator -->
+        <section class="glass section-pad" id="setup">
+          <div class="section-label">Quick Configuration</div>
+          <h2 class="section-title">Generate Your <code>.env</code> Config</h2>
+          <p class="lead">Pick your provider below and copy the environment variables into <code>source/.env</code> or your Vercel/Render dashboard.</p>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+            <div class="segmented" style="margin: 0;">
+              <button type="button" class="seg-btn active" onclick="setEnvTab('lb', this)">ListenBrainz (Free)</button>
+              <button type="button" class="seg-btn" onclick="setEnvTab('sp', this)">Spotify Direct</button>
+              <button type="button" class="seg-btn" onclick="setEnvTab('lfm', this)">Last.fm (Pro)</button>
+            </div>
+            <button type="button" class="copy-btn" id="copy-env-btn" onclick="copyEnv()">Copy .env</button>
+          </div>
+          <pre class="env-pre" id="env-output">LISTENBRAINZ_USERNAME=your_listenbrainz_username</pre>
+        </section>
+
+        <!-- Providers Bento -->
+        <section class="glass section-pad" id="providers">
+          <div class="section-label">Music Sources</div>
+          <h2 class="section-title">Choose Your Provider</h2>
+          <p class="lead">In <code>provider=auto</code> mode, the engine cascades cleanly through <strong>Spotify → ListenBrainz → Last.fm</strong>.</p>
+          <div class="bento">
+            <div class="bento-tile featured">
+              <h3>ListenBrainz <span class="tag tag-free">Free &amp; Keyless</span></h3>
+              <p>100% free, open-source scrobbler by MetaBrainz. Connect Spotify in ListenBrainz Settings (or Web/Pano Scrobbler) and set <code>LISTENBRAINZ_USERNAME</code>.</p>
+            </div>
+            <div class="bento-tile">
+              <h3>Spotify Direct <span class="tag tag-warn">Restricted</span></h3>
+              <p>Supports official Spotify Scannable codes (<code>?scan=true</code>). Requires personal Spotify Developer credentials (<code>CLIENT_ID</code>, <code>CLIENT_SECRET</code>, <code>REFRESH_TOKEN</code>).</p>
+            </div>
+            <div class="bento-tile">
+              <h3>Last.fm <span class="tag tag-pro">Pro Required</span></h3>
+              <p>Requires a paid <strong>Last.fm Pro ($4.99/mo)</strong> subscription for API keys starting Dec 1, 2026. Set <code>LASTFM_API_KEY</code> and <code>LASTFM_USERNAME</code>.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Deploy Bento -->
+        <section class="glass section-pad" id="deploy">
+          <div class="section-label">Cloud Hosting</div>
+          <h2 class="section-title">Self-Host in Minutes</h2>
+          <p class="lead">Fork the repository, set <code>LISTENBRAINZ_USERNAME</code> (free, no API key), and deploy to any serverless or container platform.</p>
+          <div class="bento">
+            <div class="bento-tile">
+              <h3>Vercel <span class="tag tag-free">Recommended</span></h3>
+              <p>Zero-sleep serverless Python deployment via <code>source/vercel.json</code>.</p>
+              <a href="https://vercel.com/new/clone?repository-url=https://github.com/SahooShuvranshu/Music-Status-Banner" class="btn btn-apple" style="margin-top: auto;" target="_blank" rel="noopener">Deploy to Vercel</a>
+            </div>
+            <div class="bento-tile">
+              <h3>Render</h3>
+              <p>One-click web service setup pre-configured in <code>render.yaml</code>.</p>
+              <a href="https://render.com/deploy?repo=https://github.com/SahooShuvranshu/Music-Status-Banner" class="btn btn-glass" style="margin-top: auto;" target="_blank" rel="noopener">Deploy to Render</a>
+            </div>
+            <div class="bento-tile">
+              <h3>Railway &amp; Docker</h3>
+              <p>Ready-to-run <code>railway.json</code> and <code>source/Dockerfile</code> for containers.</p>
+              <a href="https://railway.app/new/template?template=https%3A%2F%2Fgithub.com%2FSahooShuvranshu%2FMusic-Status-Banner" class="btn btn-glass" style="margin-top: auto;" target="_blank" rel="noopener">Deploy on Railway</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Gallery -->
+        <section class="glass section-pad" id="gallery">
+          <div class="section-label">Presets</div>
+          <h2 class="section-title" style="margin-bottom: 18px;">Style Gallery</h2>
+          <div class="bento">
+            <div class="gallery-card">
+              <span>Adaptive Glass • <code>?theme=glass&amp;adaptive=true</code></span>
+              <img src="https://music-status-banner.vercel.app/?theme=glass&adaptive=true&recently_playing=true" alt="Adaptive Glass" loading="lazy" />
+            </div>
+            <div class="gallery-card">
+              <span>Midnight Dark • <code>?theme=dark</code></span>
+              <img src="https://music-status-banner.vercel.app/?theme=dark&recently_playing=true" alt="Midnight Dark" loading="lazy" />
+            </div>
+            <div class="gallery-card">
+              <span>Blur + Rainbow + Spin • <code>?blur=true&amp;eq_color=rainbow&amp;spin=true</code></span>
+              <img src="https://music-status-banner.vercel.app/?blur=true&eq_color=rainbow&spin=true&recently_playing=true" alt="Blur Rainbow Spin" loading="lazy" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Parameters -->
+        <section class="glass section-pad" id="params">
+          <div class="section-label">Reference</div>
+          <h2 class="section-title" style="margin-bottom: 18px;">Query Parameters</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Options</th>
+                  <th>Default</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="param">provider</span></td><td>auto, listenbrainz, spotify, lastfm</td><td>auto</td><td>Selects the music provider (<code>listenbrainz</code> is free &amp; keyless).</td></tr>
+                <tr><td><span class="param">source</span></td><td>auto, spotify, youtube, ytmusic, soundcloud, apple, listenbrainz, lastfm</td><td>auto</td><td>Platform badge &amp; icon (auto-detected from ListenBrainz metadata).</td></tr>
+                <tr><td><span class="param">theme</span></td><td>light, dark, glass, apple, tokyo, catppuccin, retro</td><td>light</td><td>Card visual theme palette (independent of website styling).</td></tr>
+                <tr><td><span class="param">layout</span></td><td>card, compact, minimal</td><td>card</td><td>Card geometry: standard <code>160px</code>, slim <code>88px</code> strip, or <code>140px</code> minimal.</td></tr>
+                <tr><td><span class="param">eq_style</span></td><td>bars, wave, none</td><td>bars</td><td>Equalizer visualizer shape (bottom bars, centered wave, or hidden).</td></tr>
+                <tr><td><span class="param">width</span></td><td>400–800</td><td>495</td><td>Customizes SVG card width in pixels.</td></tr>
+                <tr><td><span class="param">recently_playing</span></td><td>true, false</td><td>true</td><td>Falls back to your last played track when idle.</td></tr>
+                <tr><td><span class="param">adaptive</span></td><td>true, false</td><td>false</td><td>Extracts dominant album color for EQ and Glass themes.</td></tr>
+                <tr><td><span class="param">blur</span></td><td>true, false</td><td>false</td><td>Applies a blurred artwork background layer.</td></tr>
+                <tr><td><span class="param">spin</span></td><td>true, false</td><td>false</td><td>Enables rotating vinyl animation on cover art.</td></tr>
+                <tr><td><span class="param">eq_color</span></td><td>Hex (e.g. FF0000), rainbow</td><td>1ED760</td><td>Sets equalizer bar color or spectrum cycle.</td></tr>
+                <tr><td><span class="param">scan</span></td><td>true, false</td><td>false</td><td>Displays a scannable Spotify code (Spotify provider only).</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <footer class="glass">
+        <div class="footer-grid">
+          <div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+              <img src="./logo.png" width="24" height="24" alt="Music Status Banner" />
+              <strong style="font-size: 1.02rem;">Music Status Banner</strong>
+            </div>
+            <p style="color: var(--muted); font-size: 0.88rem; max-width: 380px;">
+              Open-source SVG music status engine built by SahooShuvranshu. Designed for performance, privacy, and zero-hassle self-hosting.
+            </p>
+            <p style="margin-top: 12px; font-size: 0.86rem;">
+              <a href="mailto:contact@sahooshuvranshu.is-a.dev" style="color: var(--accent); text-decoration: none;">contact@sahooshuvranshu.is-a.dev</a>
+            </p>
+          </div>
+          <div>
+            <h4>Project</h4>
+            <ul class="footer-links">
+              <li><a href="https://github.com/SahooShuvranshu/Music-Status-Banner" target="_blank" rel="noopener">Source Code</a></li>
+              <li><a href="https://github.com/SahooShuvranshu/Music-Status-Banner/releases" target="_blank" rel="noopener">Releases</a></li>
+              <li><a href="https://github.com/SahooShuvranshu/Music-Status-Banner/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0 License</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Support</h4>
+            <ul class="footer-links">
+              <li><a href="https://github.com/SahooShuvranshu/Music-Status-Banner/issues" target="_blank" rel="noopener">Report Issue</a></li>
+              <li><a href="https://discord.gg/EdbUJHNv9J" target="_blank" rel="noopener">Discord</a></li>
+              <li><a href="https://github.com/SahooShuvranshu/Music-Status-Banner/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>&copy; 2026 SahooShuvranshu. All rights reserved.</span>
+          <span>Independent open-source tool. Not affiliated with Spotify AB, ListenBrainz (MetaBrainz), or Last.fm.</span>
+        </div>
+      </footer>
+    </main>
+
+
+  </body>
 </html>
