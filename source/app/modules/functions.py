@@ -439,3 +439,65 @@ def get_spotify_track(spotify_api: SpotifyAPI, recently_playing: bool = False) -
     return None
 
 
+def normalize_lastfm_track(track: dict[str, Any]) -> dict[str, Any]:
+    """Normalize Last.fm track data to a Spotify-like shape."""
+    artist_data = track.get("artist", {})
+    artist_name = ""
+    if isinstance(artist_data, dict):
+        artist_name = artist_data.get("#text") or artist_data.get("name") or ""
+    elif isinstance(artist_data, str):
+        artist_name = artist_data
+
+    image_url = ""
+    images: list[dict[str, str]] = track.get("image", [])
+    if isinstance(images, list):
+        for image in reversed(images):
+            candidate = image.get("#text", "")
+            if candidate and LASTFM_PLACEHOLDER_HASH not in candidate:
+                image_url = candidate
+                break
+
+    album_images = []
+    if image_url:
+        album_images = [{"url": image_url}, {"url": image_url}, {"url": image_url}]
+
+    date_info = track.get("date")
+    uts_raw = date_info.get("uts") if isinstance(date_info, dict) else 0
+    try:
+        played_at = int(uts_raw or 0)
+    except (TypeError, ValueError):
+        played_at = 0
+
+    return {
+        "name": track.get("name", "No Track Playing"),
+        "artists": [{"name": artist_name or "Last.fm"}],
+        "album": {"images": album_images},
+        "id": None,
+        "uri": None,
+        "external_urls": {"lastfm": track.get("url")},
+        "played_at": played_at,
+        "duration_ms": 0,
+        "progress_ms": 0,
+    }
+
+
+def get_lastfm_track(lastfm_api: LastFMAPI, recently_playing: bool = False) -> dict[str, Any] | None:
+    """Get the track from Last.fm, optionally falling back to the most recent one."""
+    data = lastfm_api.get_recent_tracks()
+    tracks = data.get("recenttracks", {}).get("track", [])
+    if isinstance(tracks, dict):
+        tracks = [tracks]
+    if not tracks:
+        return None
+
+    first_track = tracks[0]
+    # Check if the track is currently playing
+    is_now_playing = first_track.get("@attr", {}).get("nowplaying") == "true"
+    if not is_now_playing and not recently_playing:
+        return None
+
+    normalized = normalize_lastfm_track(first_track)
+    normalized["is_live"] = is_now_playing
+    return normalized
+
+
