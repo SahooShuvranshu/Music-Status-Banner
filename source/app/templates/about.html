@@ -4,22 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Music Status Banner — Live SVG Music Widget</title>
-    <meta name="description" content="Apple-inspired green & black glassmorphic SVG music status banners for GitHub profiles and websites. Powered by ListenBrainz (free & keyless), Spotify, and Last.fm." />
-    <meta name="theme-color" content="#030504" />
+    <meta name="description" content="Black & white liquid glassmorphic SVG music status banners for GitHub profiles and websites. Powered by ListenBrainz (free & keyless), Spotify, and Last.fm." />
+    <meta name="theme-color" content="#050507" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <style>
       :root {
-        --bg: #030504;
-        --glass: rgba(12, 18, 14, 0.62);
-        --glass-strong: rgba(18, 28, 22, 0.72);
-        --glass-dark: rgba(6, 10, 8, 0.68);
-        --rim: rgba(30, 215, 96, 0.16);
-        --rim-white: rgba(255, 255, 255, 0.12);
-        --rim-bright: rgba(30, 215, 96, 0.36);
-        --text: #f4f7f5;
-        --muted: #94a39b;
-        --accent: #1ed760;
-        --accent-dim: #15803d;
+        --bg: #050507;
+        --glass: rgba(18, 18, 22, 0.62);
+        --glass-strong: rgba(24, 24, 29, 0.76);
+        --glass-dark: rgba(9, 9, 12, 0.72);
+        --rim: rgba(255, 255, 255, 0.14);
+        --rim-white: rgba(255, 255, 255, 0.14);
+        --rim-bright: rgba(255, 255, 255, 0.34);
+        --text: #fafafa;
+        --muted: #a1a1aa;
+        --accent: #ffffff;
+        --accent-dim: #52525b;
         --warn: #ffd60a;
         --danger: #f87171;
         --r-xl: 28px;
@@ -52,7 +52,7 @@
         -webkit-font-smoothing: antialiased;
       }
 
-      /* Green & Black Ambient Mesh Backdrop */
+      /* Monochrome Liquid Glass Ambient Backdrop */
       .ambient {
         position: fixed;
         inset: 0;
@@ -60,14 +60,14 @@
         overflow: hidden;
         pointer-events: none;
         background:
-          radial-gradient(ellipse 80% 50% at 50% -15%, rgba(30, 215, 96, 0.14), transparent 70%),
-          radial-gradient(circle at 50% 110%, rgba(6, 78, 59, 0.28), transparent 60%);
+          radial-gradient(ellipse 80% 50% at 50% -15%, rgba(255, 255, 255, 0.10), transparent 70%),
+          radial-gradient(circle at 50% 110%, rgba(113, 113, 122, 0.16), transparent 60%);
       }
 
       .ambient-grid {
         position: absolute;
         inset: 0;
-        background-image: radial-gradient(rgba(30, 215, 96, 0.1) 1px, transparent 1px);
+        background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
         background-size: 32px 32px;
         mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 20%, transparent 80%);
         -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 20%, transparent 80%);
@@ -83,7 +83,7 @@
       .orb-1 {
         width: 520px;
         height: 520px;
-        background: radial-gradient(circle, rgba(30, 215, 96, 0.28), transparent 70%);
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 70%);
         top: -170px;
         left: -120px;
       }
@@ -91,7 +91,7 @@
       .orb-2 {
         width: 560px;
         height: 560px;
-        background: radial-gradient(circle, rgba(21, 128, 61, 0.34), transparent 70%);
+        background: radial-gradient(circle, rgba(161, 161, 170, 0.14), transparent 70%);
         top: 16%;
         right: -180px;
         animation-delay: -7s;
@@ -100,7 +100,7 @@
       .orb-3 {
         width: 480px;
         height: 480px;
-        background: radial-gradient(circle, rgba(6, 78, 59, 0.4), transparent 70%);
+        background: radial-gradient(circle, rgba(82, 82, 91, 0.22), transparent 70%);
         bottom: -140px;
         left: 25%;
         animation-delay: -13s;
@@ -166,7 +166,7 @@
 
       .nav-links a:hover {
         color: var(--text);
-        background: rgba(30, 215, 96, 0.1);
+        background: rgba(255, 255, 255, 0.08);
       }
 
       .nav-links a.nav-cta {
@@ -176,7 +176,7 @@
       }
 
       .nav-links a.nav-cta:hover {
-        background: #42e67b;
+        background: #e4e4e7;
       }
 
       /* Container */
@@ -209,12 +209,12 @@
         gap: 8px;
         padding: 7px 16px;
         border-radius: 999px;
-        background: rgba(30, 215, 96, 0.1);
-        border: 1px solid rgba(30, 215, 96, 0.28);
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
         backdrop-filter: blur(20px);
         font-size: 0.8rem;
         font-weight: 600;
-        color: #d1fae5;
+        color: #e4e4e7;
         margin-bottom: 20px;
       }
 
@@ -232,7 +232,7 @@
         letter-spacing: -0.045em;
         line-height: 1.06;
         margin-bottom: 18px;
-        background: linear-gradient(180deg, #ffffff 0%, #a7f3d0 100%);
+        background: linear-gradient(180deg, #ffffff 0%, #a1a1aa 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
       }
@@ -275,7 +275,7 @@
 
       .btn-apple:hover {
         transform: scale(1.02);
-        background: #42e67b;
+        background: #e4e4e7;
       }
 
       .btn-glass {
@@ -286,7 +286,7 @@
       }
 
       .btn-glass:hover {
-        background: rgba(30, 215, 96, 0.12);
+        background: rgba(255, 255, 255, 0.08);
         border-color: var(--rim-bright);
       }
 
@@ -370,7 +370,7 @@
 
       .stage {
         border-radius: var(--r-lg);
-        background: radial-gradient(circle at 50% 0%, rgba(30, 215, 96, 0.12), rgba(0, 0, 0, 0.65));
+        background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.65));
         border: 1px solid var(--rim);
         padding: 42px 18px;
         display: flex;
@@ -413,7 +413,7 @@
       }
 
       .seg-btn.active {
-        background: rgba(30, 215, 96, 0.2);
+        background: rgba(255, 255, 255, 0.16);
         color: #fff;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
       }
@@ -592,14 +592,14 @@
       }
 
       .bento-tile:hover {
-        background: rgba(30, 215, 96, 0.06);
+        background: rgba(255, 255, 255, 0.05);
         border-color: var(--rim-bright);
         transform: translateY(-2px);
       }
 
       .bento-tile.featured {
-        background: linear-gradient(160deg, rgba(30, 215, 96, 0.14), rgba(0, 0, 0, 0.35));
-        border-color: rgba(30, 215, 96, 0.4);
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(0, 0, 0, 0.35));
+        border-color: rgba(255, 255, 255, 0.34);
       }
 
       .step-num {
@@ -632,7 +632,7 @@
         border-radius: 999px;
       }
 
-      .tag-free { background: rgba(30, 215, 96, 0.18); color: #4ade80; border: 1px solid rgba(30, 215, 96, 0.35); }
+      .tag-free { background: rgba(255, 255, 255, 0.14); color: #fafafa; border: 1px solid rgba(255, 255, 255, 0.28); }
       .tag-warn { background: rgba(255, 214, 10, 0.16); color: #fde047; border: 1px solid rgba(255, 214, 10, 0.35); }
       .tag-pro { background: rgba(248, 113, 113, 0.18); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.35); }
 
@@ -833,7 +833,7 @@
       <header class="hero">
         <div class="hero-chip"><span class="dot"></span> Free &amp; Keyless with ListenBrainz • Pure SVG</div>
         <h1>Your Music, Frosted in Real Time.</h1>
-        <p>Server-rendered green &amp; black SVG playback banners crafted for GitHub profiles and personal sites. Powered by <strong>ListenBrainz</strong>, <strong>Spotify</strong>, and <strong>Last.fm</strong>.</p>
+        <p>Server-rendered monochrome liquid-glass SVG playback banners crafted for GitHub profiles and personal sites. Powered by <strong>ListenBrainz</strong>, <strong>Spotify</strong>, and <strong>Last.fm</strong>.</p>
         <div class="hero-actions">
           <a href="#builder" class="btn btn-apple">Open Studio Builder</a>
           <a href="#setup" class="btn btn-glass">Quick Config</a>
@@ -1213,7 +1213,7 @@
           if (stage) {
             stage.style.background = mode === "light"
               ? "#f6f8fa"
-              : "radial-gradient(circle at 50% 0%, rgba(30, 215, 96, 0.12), rgba(0, 0, 0, 0.65))";
+              : "radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.65))";
           }
           if (btn && btn.parentElement) {
             btn.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
