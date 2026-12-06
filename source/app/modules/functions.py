@@ -251,3 +251,122 @@ class ListenBrainzAPI:
             return {}
 
 
+class ImageLoader:
+    @staticmethod
+    def extract_dominant_color(image_data: bytes) -> str:
+        """Extract the dominant color from image bytes."""
+        try:
+            img = Image.open(BytesIO(image_data))
+            img.thumbnail((32, 32), resample=Image.Resampling.BILINEAR)
+            img_small = img.resize((1, 1), resample=Image.Resampling.BILINEAR)
+            res = img_small.getpixel((0, 0))
+
+            if isinstance(res, int):  # Grayscale
+                return f"{res:02x}{res:02x}{res:02x}"
+            if isinstance(res, tuple) and len(res) >= 3:
+                r, g, b = res[:3]
+                return f"{r:02x}{g:02x}{b:02x}"
+            return COLORS.SPOTIFY_GREEN
+        except (OSError, UnidentifiedImageError, ValueError):
+            return COLORS.SPOTIFY_GREEN
+
+    @staticmethod
+    def load_base_64_image_from_url(image_url: str) -> str:
+        """Get the Base64 encoded image from url."""
+        cache_key = f"image:{image_url}"
+        cached = get_cached_base64(cache_key)
+        if cached:
+            return cached
+        response = request_with_retry(
+            lambda: HTTP_SESSION.get(image_url, timeout=HTTP_TIMEOUT_SECONDS)
+        )
+        encoded = b64encode(response.content).decode("ascii")
+        set_cached_base64(cache_key, encoded)
+
+        # Pre-cache color while we have the content
+        if COLOR_CACHE.get(image_url) is None:
+            COLOR_CACHE.set(image_url, ImageLoader.extract_dominant_color(response.content))
+
+        return encoded
+
+    @staticmethod
+    def get_color_from_url(image_url: str) -> str:
+        """Get the dominant color from an image url."""
+        cached = COLOR_CACHE.get(image_url)
+        if cached is not None:
+            return cached
+
+        cached_b64 = get_cached_base64(f"image:{image_url}")
+        if cached_b64 is not None:
+            try:
+                color = ImageLoader.extract_dominant_color(b64decode(cached_b64))
+            except (ValueError, OSError):
+                color = COLORS.SPOTIFY_GREEN
+            COLOR_CACHE.set(image_url, color)
+            return color
+
+        # If not cached, we need to fetch it
+        try:
+            response = request_with_retry(
+                lambda: HTTP_SESSION.get(image_url, timeout=HTTP_TIMEOUT_SECONDS)
+            )
+            color = ImageLoader.extract_dominant_color(response.content)
+            COLOR_CACHE.set(image_url, color)
+            return color
+        except RequestException:
+            COLOR_CACHE.set(image_url, COLORS.SPOTIFY_GREEN, ttl_seconds=60)
+            return COLORS.SPOTIFY_GREEN
+
+
+class WidgetGenerator:
+    @staticmethod
+    def generate_eq_bars_html(
+        bar_count: int,
+        eq_color: str,
+        is_playing: bool = True,
+        seed: str = "",
+        eq_style: EQ_STYLE = EQ_STYLE.BARS,
+        layout: LAYOUT = LAYOUT.CARD,
+    ) -> str:
+        """Build the HTML/CSS snippets for the equalizer bars to be injected."""
+        if eq_style == EQ_STYLE.NONE or bar_count <= 0:
+            return ""
+        css: str = ""
+        if eq_color == "rainbow":
+            css += ".bar-container { animation: rainbow 2.5s linear infinite; }"
+        if eq_style == EQ_STYLE.WAVE:
+            bar_height = 22 if layout == LAYOUT.COMPACT else 26
+            bar_width = "width: 7px;" if layout == LAYOUT.COMPACT else "width: 16px;"
+            css += (
+                f".bar {{ transform-origin: center; border-radius: 999px; "
+                f"height: {bar_height}px; {bar_width} }}"
+            )
+        elif layout == LAYOUT.COMPACT:
+            css += ".bar { height: 22px; width: 7px; }"
+        digest = blake2b(seed.encode("utf-8"), digest_size=16).digest()
+        spectrum_last = len(COLORS.SPECTRUM) - 1
+        for i in range(bar_count):
+            duration: int = 500 + (digest[i % len(digest)] % 251)
+            spectrum_idx = round(i * spectrum_last / max(1, bar_count - 1))
+            background_color: str = (
+                COLORS.SPECTRUM[spectrum_idx] if eq_color == "rainbow" else eq_color
+            )
+            if is_playing:
+                animation_style = f"animation-duration: {duration}ms;"
+            elif eq_style == EQ_STYLE.WAVE:
+                animation_style = "animation: none !important; transform: scaleY(0.25); opacity: 0.7;"
+            else:
+                animation_style = "animation: none !important; transform: scaleY(0.5); opacity: 1;"
+
+            css += f""".bar:nth-child({i + 1}) {{
+                {animation_style}
+                background: #{background_color};
+            }}"""
+        bar_html: str = "<div class='bar'></div>"
+        eq_bars_html: str = "".join([bar_html for _ in range(bar_count)])
+        return f"""
+            {eq_bars_html}
+            <style>{css}</style>
+        """
+
+
