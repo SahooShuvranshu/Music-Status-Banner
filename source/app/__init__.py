@@ -1,6 +1,7 @@
 import logging
 from hashlib import blake2b
 from html import escape
+from pathlib import Path
 
 from flask import Flask, Response, request
 
@@ -9,11 +10,22 @@ from app.modules.functions import make_about_page, make_svg_widget
 logger = logging.getLogger(__name__)
 
 FAVICON_SVG = """<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>
-<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#4F46E5'/><stop offset='55%' stop-color='#7C3AED'/><stop offset='100%' stop-color='#06B6D4'/></linearGradient></defs>
-<rect width='100' height='100' rx='24' fill='url(#g)'/>
-<path d='M42 66V30l30-6v34M42 40l30-6' fill='none' stroke='#FFF' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/>
-<circle cx='34' cy='68' r='9.5' fill='#FFF'/>
-<circle cx='64' cy='61' r='9.5' fill='#FFF'/>
+<defs>
+  <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+    <stop offset='0%' stop-color='#18181b'/>
+    <stop offset='100%' stop-color='#09090b'/>
+  </linearGradient>
+  <linearGradient id='shine' x1='0' y1='0' x2='0' y2='1'>
+    <stop offset='0%' stop-color='#ffffff' stop-opacity='0.28'/>
+    <stop offset='45%' stop-color='#ffffff' stop-opacity='0.04'/>
+    <stop offset='100%' stop-color='#ffffff' stop-opacity='0'/>
+  </linearGradient>
+</defs>
+<rect width='100' height='100' rx='24' fill='url(#g)' stroke='#ffffff' stroke-opacity='0.22' stroke-width='2'/>
+<rect x='3' y='3' width='94' height='94' rx='21' fill='url(#shine)'/>
+<path d='M42 66V30l30-6v34M42 40l30-6' fill='none' stroke='#ffffff' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/>
+<circle cx='34' cy='68' r='9.5' fill='#ffffff'/>
+<circle cx='64' cy='61' r='9.5' fill='#ffffff'/>
 </svg>"""
 
 
@@ -105,9 +117,8 @@ def create_app() -> Flask:
 
     @app.route("/logo.png")
     def logo_png() -> Response:
-        logo_bytes = (app.static_folder or "") + "/logo.png"
-        with open(logo_bytes, "rb") as f:
-            resp: Response = Response(response=f.read(), mimetype="image/png")
+        logo_path = Path(app.static_folder or "") / "logo.png"
+        resp: Response = Response(response=logo_path.read_bytes(), mimetype="image/png")
         resp.headers["Cache-Control"] = "public, max-age=86400"
         return resp
 
