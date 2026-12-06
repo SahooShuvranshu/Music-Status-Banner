@@ -180,3 +180,128 @@ class TestMusicStatusBanner(unittest.TestCase):
             self.assertEqual(cond_resp.status_code, 304)
             self.assertEqual(cond_resp.data, b"")
 
+    def test_username_override_without_env_and_validation(self) -> None:
+        with patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", None), \
+             patch(
+                 "app.modules.functions.ListenBrainzAPI.get_playing_now",
+                 return_value={
+                     "payload": {
+                         "listens": [
+                             {
+                                 "track_metadata": {
+                                     "track_name": "Guest Track",
+                                     "artist_name": "Guest Artist",
+                                     "additional_info": {"release_mbid": "mbid-guest"},
+                                 }
+                             }
+                         ]
+                     }
+                 },
+             ), \
+             patch("app.modules.functions.ImageLoader.load_base_64_image_from_url", return_value="AAAA"):
+            resp = self.client.get("/?provider=listenbrainz&username=guest_user")
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(b"Guest Track", resp.data)
+
+        bad_resp = self.client.get("/?provider=listenbrainz&username=../bad")
+        self.assertEqual(bad_resp.status_code, 400)
+        self.assertEqual(bad_resp.headers.get("Cache-Control"), "no-store")
+        self.assertEqual(bad_resp.headers.get("X-Content-Type-Options"), "nosniff")
+
+    def test_about_xss_and_invalid_query_safe(self) -> None:
+        resp = self.client.get("/about?theme=<script>alert(1)</script>")
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotIn(b"<script>alert(1)</script>", resp.data)
+        self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
+
+        err_svg = self.client.get("/?theme=<script>alert(1)</script>")
+        self.assertEqual(err_svg.status_code, 400)
+        self.assertNotIn(b"<script>", err_svg.data)
+        self.assertIn(b"INVALID PARAMETER", err_svg.data)
+
+        with patch("app.modules.functions.ENV_VARS.CLIENT_ID", None), \
+             patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", None), \
+             patch("app.modules.functions.ENV_VARS.LASTFM_API_KEY", None):
+            setup_svg = self.client.get("/")
+            self.assertEqual(setup_svg.status_code, 503)
+            self.assertIn(b"SETUP REQUIRED", setup_svg.data)
+            self.assertIn(b"No Music Provider Configured", setup_svg.data)
+
+    def test_cover_art_caa_failure_falls_back_to_itunes_then_placeholder(self) -> None:
+        track = {
+            "name": "Track X",
+            "artists": [{"name": "Artist X"}],
+            "album": {"images": [{"url": "https://coverartarchive.org/release/missing/front-250"}]},
+        }
+        with patch(
+            "app.modules.functions.ImageLoader.load_base_64_image_from_url",
+            side_effect=[RuntimeError("404"), "ITUNES_B64"],
+        ), patch(
+            "app.modules.functions.get_itunes_cover_art",
+            return_value="https://is1-ssl.mzstatic.com/image/thumb/600x600bb.jpg",
+        ):
+            self.assertEqual(get_base_64_track_image(track, is_playing=True), "ITUNES_B64")
+
+        with patch(
+            "app.modules.functions.ImageLoader.load_base_64_image_from_url",
+            side_effect=RuntimeError("404"),
+        ), patch("app.modules.functions.get_itunes_cover_art", return_value=""):
+            self.assertEqual(
+                get_base_64_track_image(track, is_playing=True), BASE_64.PLACEHOLDER_IMAGE
+            )
+
+    def test_eq_color_parsing_and_validation(self) -> None:
+        parsed = parse_request_args(MultiDict([("eq_color", "#1ED760")]))
+        self.assertEqual(parsed.eq_color, "1ED760")
+        with self.assertRaises(ValueError):
+            parse_request_args(MultiDict([("eq_color", "ZZZZZZ")]))
+        apple_parsed = parse_request_args(MultiDict([("theme", "apple")]))
+        self.assertEqual(apple_parsed.theme.value, "apple")
+
+    def test_ttl_cache_thread_safety_and_eviction(self) -> None:
+        from app.modules.functions import TTLCache
+
+        cache: TTLCache[int] = TTLCache(max_items=32, ttl_seconds=60)
+
+        def worker(offset: int) -> None:
+            for i in range(100):
+                k = f"k_{(offset + i) % 50}"
+                cache.set(k, i)
+                cache.get(k)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(worker, range(8)))
+        self.assertLessEqual(len(cache._data), 32)
+
+    def test_malformed_track_payload_safe_and_escaped(self) -> None:
+        from app.modules.functions import prepare_widget_template_variables
+
+        malformed = {"name": None, "artists": [], "album": None}
+        with self.app.test_request_context("/"):
+            args = parse_request_args(MultiDict([("adaptive", "true"), ("theme", "apple")]))
+            tpl_vars = prepare_widget_template_variables(args, malformed, "listenbrainz")
+            self.assertEqual(tpl_vars["track_name"], "Unknown Track")
+            self.assertEqual(tpl_vars["track_artist"], "Unknown Artist")
+
+        with patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "xss_test"), \
+             patch(
+                 "app.modules.functions.ListenBrainzAPI.get_playing_now",
+                 return_value={
+                     "payload": {
+                         "listens": [
+                             {
+                                 "track_metadata": {
+                                     "track_name": "<script>alert(1)</script>",
+                                     "artist_name": "Bob & <Alice>",
+                                 }
+                             }
+                         ]
+                     }
+                 },
+             ), \
+             patch("app.modules.functions.get_itunes_cover_art", return_value=""):
+            resp = self.client.get("/?provider=listenbrainz")
+            self.assertEqual(resp.status_code, 200)
+            self.assertNotIn(b"<script>alert(1)</script>", resp.data)
+            self.assertIn(b"&lt;script&gt;alert(1)&lt;/script&gt;", resp.data)
+
