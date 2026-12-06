@@ -1071,7 +1071,7 @@ def prepare_widget_template_variables(
     if not track:
         track = {
             "name": "Not Listening Anything",
-            "artists": [{"name": {"spotify": "Spotify", "listenbrainz": "ListenBrainz"}.get(provider, "Last.fm")}],
+            "artists": [{"name": "Playback Idle"}],
             "uri": "spotify:track:default",
             "album": {"images": []}
         }

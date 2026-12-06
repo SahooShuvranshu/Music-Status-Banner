@@ -376,7 +376,8 @@ class TestMusicStatusBanner(unittest.TestCase):
             resp = self.client.get("/?recently_playing=true")
             self.assertEqual(resp.status_code, 200)
             self.assertIn(b"Not Listening Anything", resp.data)
-            self.assertIn(b"ListenBrainz", resp.data)
+            self.assertIn(b"Playback Idle", resp.data)
+            self.assertNotIn(b"ListenBrainz", resp.data)
 
         sp_track = normalize_listenbrainz_track(
             {

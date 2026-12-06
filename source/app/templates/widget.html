@@ -422,12 +422,12 @@
                   alt="Cover Image"
                 />
                 <div class="history-head-info">
+                  {% if is_playing %}
                   <div class="meta-row" style="margin-bottom: 2px;">
                     <span class="platform-icon" aria-hidden="true">{{ platform_svg(source_name, 14) }}</span>
-                    {% if is_playing %}
                     <span class="status-pill">{{ '● LIVE' if is_live else 'RECENT' }}</span>
-                    {% endif %}
                   </div>
+                  {% endif %}
                   <h1>{{track_name}}</h1>
                   <p>{{track_artist}}</p>
                 </div>
@@ -462,16 +462,14 @@
               />
               <section>
                 <div class="info">
-                  {% if layout != 'compact' %}
+                  {% if layout != 'compact' and is_playing %}
                   <div class="meta-row">
                     <span class="platform-icon" aria-hidden="true">{{ platform_svg(source_name, 16) }}</span>
-                    {% if is_playing %}
                     <span class="status-pill">{{ '● LIVE' if is_live else 'RECENT' }}</span>
-                    {% endif %}
                   </div>
                   {% endif %}
                   <div class="top">
-                    {% if layout == 'compact' %}
+                    {% if layout == 'compact' and is_playing %}
                     <span class="platform-icon" aria-hidden="true">{{ platform_svg(source_name, 15) }}</span>
                     {% endif %}
                     <h1>{{track_name}}</h1>
