@@ -141,3 +141,49 @@ def response_json_object(response: Response) -> dict[str, Any]:
     return data
 
 
+class SpotifyAPI:
+    def __init__(self, client_id: str, client_secret: str, refresh_token: str):
+        self.client_id = client_id
+        self.client_secret = client_secret
+        self.refresh_token = refresh_token
+
+    def get_token(self) -> str:
+        """Get a new or cached access token."""
+        cache_key = f"{self.client_id}:{self.refresh_token}"
+        cached = SPOTIFY_TOKEN_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+
+        response = request_with_retry(
+            lambda: HTTP_SESSION.post(
+                url="https://accounts.spotify.com/api/token",
+                data={
+                    "grant_type": "refresh_token",
+                    "refresh_token": self.refresh_token,
+                    "client_id": self.client_id,
+                    "client_secret": self.client_secret,
+                },
+                timeout=HTTP_TIMEOUT_SECONDS,
+            )
+        )
+        token_data = response_json_object(response)
+        access_token = token_data.get("access_token")
+        if not isinstance(access_token, str):
+            raise TypeError("Spotify access token missing.")
+        expires_in = int(token_data.get("expires_in", 3600))
+        SPOTIFY_TOKEN_CACHE.set(cache_key, access_token, ttl_seconds=max(60, expires_in - 60))
+        return access_token
+
+    def make_request(self, endpoint: str) -> dict[str, Any]:
+        """Make a request to the specified Spotify endpoint."""
+        token = self.get_token()
+        response = request_with_retry(
+            lambda: HTTP_SESSION.get(
+                url=f"https://api.spotify.com/v1/{endpoint}",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=HTTP_TIMEOUT_SECONDS,
+            )
+        )
+        return {} if response.status_code == 204 else response_json_object(response)
+
+
