@@ -1154,6 +1154,142 @@
       </footer>
     </main>
 
+    <script>
+      (function () {
+        const previewImg = document.getElementById("live-preview-img");
+        const urlCode = document.getElementById("generated-url");
+        const rawLink = document.getElementById("raw-svg-link");
+        const envOutput = document.getElementById("env-output");
+        const baseInput = document.getElementById("opt-base");
+        const controls = ["opt-base", "opt-theme", "opt-layout", "opt-eq-style", "opt-provider", "opt-source", "opt-eq", "opt-recent", "opt-adaptive", "opt-blur", "opt-spin", "opt-scan", "opt-progress", "opt-clean-title"];
+        let snippetMode = "url";
+        let currentRel = "/?theme=glass&adaptive=true";
 
+        function getBaseUrl() {
+          const val = (baseInput.value || "").trim().replace(/\/+$/, "");
+          return val || "https://music-status-banner.vercel.app";
+        }
+
+        const envTemplates = {
+          lb: "LISTENBRAINZ_USERNAME=your_listenbrainz_username",
+          sp: "CLIENT_ID=your_spotify_client_id\nCLIENT_SECRET=your_spotify_client_secret\nREFRESH_TOKEN=your_spotify_refresh_token",
+          lfm: "LASTFM_API_KEY=your_lastfm_pro_api_key\nLASTFM_USERNAME=your_lastfm_username"
+        };
+
+        function renderSnippet() {
+          const base = getBaseUrl();
+          const abs = base + currentRel;
+          if (snippetMode === "md") {
+            urlCode.textContent = `[![Now Playing](${abs})](${base}/about)`;
+          } else if (snippetMode === "html") {
+            urlCode.textContent = `<a href="${base}/about"><img src="${abs}" alt="Now Playing" /></a>`;
+          } else {
+            urlCode.textContent = abs;
+          }
+        }
+
+        function buildQuery() {
+          const params = new URLSearchParams();
+          const theme = document.getElementById("opt-theme").value;
+          const layout = document.getElementById("opt-layout").value;
+          const eqStyle = document.getElementById("opt-eq-style").value;
+          const provider = document.getElementById("opt-provider").value;
+          const source = document.getElementById("opt-source").value;
+          const eq = document.getElementById("opt-eq").value;
+          if (theme !== "light") params.set("theme", theme);
+          if (layout !== "card") params.set("layout", layout);
+          if (eqStyle !== "bars") params.set("eq_style", eqStyle);
+          if (provider !== "auto") params.set("provider", provider);
+          if (source !== "auto") params.set("source", source);
+          if (eq !== "1ED760" || theme === "tokyo" || theme === "catppuccin" || theme === "retro" || theme === "apple") {
+            params.set("eq_color", eq);
+          }
+          if (!document.getElementById("opt-recent").checked) params.set("recently_playing", "false");
+          if (document.getElementById("opt-adaptive").checked) params.set("adaptive", "true");
+          if (document.getElementById("opt-blur").checked) params.set("blur", "true");
+          if (document.getElementById("opt-spin").checked) params.set("spin", "true");
+          if (document.getElementById("opt-scan").checked) params.set("scan", "true");
+          if (document.getElementById("opt-progress").checked) params.set("progress", "true");
+          if (document.getElementById("opt-clean-title").checked) params.set("clean_title", "true");
+          const qs = params.toString();
+          currentRel = qs ? "/?" + qs : "/";
+          const abs = getBaseUrl() + currentRel;
+          previewImg.src = abs;
+          rawLink.href = abs;
+          renderSnippet();
+        }
+
+        window.setStageBg = function (mode, btn) {
+          const stage = document.getElementById("preview-stage");
+          if (stage) {
+            stage.style.background = mode === "light"
+              ? "#f6f8fa"
+              : "radial-gradient(circle at 50% 0%, rgba(30, 215, 96, 0.12), rgba(0, 0, 0, 0.65))";
+          }
+          if (btn && btn.parentElement) {
+            btn.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+          }
+        };
+
+        controls.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener("change", buildQuery);
+        });
+        baseInput.addEventListener("input", renderSnippet);
+
+        window.applyPreset = function (theme, layout, eqStyle, adaptive, blur, spin, eq, btn) {
+          document.getElementById("opt-theme").value = theme;
+          document.getElementById("opt-layout").value = layout;
+          document.getElementById("opt-eq-style").value = eqStyle;
+          document.getElementById("opt-adaptive").checked = adaptive;
+          document.getElementById("opt-blur").checked = blur;
+          document.getElementById("opt-spin").checked = spin;
+          document.getElementById("opt-eq").value = eq;
+          if (btn && btn.parentElement) {
+            btn.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+          }
+          buildQuery();
+        };
+
+        window.setSnippetMode = function (mode, btn) {
+          snippetMode = mode;
+          if (btn && btn.parentElement) {
+            btn.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+          }
+          renderSnippet();
+        };
+
+        window.setEnvTab = function (key, btn) {
+          envOutput.textContent = envTemplates[key] || envTemplates.lb;
+          if (btn && btn.parentElement) {
+            btn.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+          }
+        };
+
+        window.copySnippet = function () {
+          navigator.clipboard.writeText(urlCode.textContent).then(() => {
+            const btn = document.querySelector(".snippet-bar .copy-btn");
+            if (btn) {
+              btn.textContent = "Copied!";
+              setTimeout(() => (btn.textContent = "Copy"), 1500);
+            }
+          });
+        };
+
+        window.copyEnv = function () {
+          navigator.clipboard.writeText(envOutput.textContent).then(() => {
+            const btn = document.getElementById("copy-env-btn");
+            if (btn) {
+              btn.textContent = "Copied!";
+              setTimeout(() => (btn.textContent = "Copy .env"), 1500);
+            }
+          });
+        };
+      })();
+    </script>
   </body>
 </html>
