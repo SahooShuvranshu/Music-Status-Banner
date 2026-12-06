@@ -1170,3 +1170,39 @@ def get_history_items(
     return deduped
 
 
+def make_svg_widget() -> str:
+    """Returns the HTML of the widget to be rendered."""
+    parsed_args = parse_request_args(request.args)
+    track, provider = get_track_with_provider(
+        parsed_args.provider,
+        parsed_args.recently_playing,
+        parsed_args.username,
+    )
+    template_variables = prepare_widget_template_variables(
+        parsed_args, track, provider
+    )
+    if parsed_args.layout == LAYOUT.HISTORY:
+        template_variables["history_items"] = get_history_items(
+            provider, track, parsed_args, limit=4
+        )
+    return render_template("widget.html", **template_variables)
+
+
+def make_about_page() -> str:
+    """Returns the HTML of the about page to be rendered."""
+    try:
+        parse_request_args(request.args)
+        query_string = request.query_string.decode("utf-8")
+    except ValueError:
+        query_string = ""
+
+    banner_url = f"/?{query_string}" if query_string else "/"
+    base_url = request.host_url.rstrip("/")
+    banner_abs_url = f"{base_url}{banner_url}"
+    return render_template(
+        "about.html",
+        banner_url=banner_url,
+        banner_abs_url=banner_abs_url,
+        base_url=base_url,
+        page_url=request.url,
+    )
