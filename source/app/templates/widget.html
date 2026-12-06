@@ -407,5 +407,91 @@
             }
         }
       </style>
-
+      <a href="/about">
+        <main>
+          {% if blur %}
+          <div class="blur-layer"></div>
+          {% endif %}
+          <div class="content-overlay">
+            {% if layout == 'history' %}
+            <div class="history-wrap">
+              <div class="history-head">
+                <img
+                  class="history-cover"
+                  src="data:image/png;base64, {{base_64_track_image}}"
+                  alt="Cover Image"
+                />
+                <div class="history-head-info">
+                  <div class="meta-row" style="margin-bottom: 2px;">
+                    <span class="platform-icon" aria-hidden="true">{{ platform_svg(source_name, 14) }}</span>
+                    {% if is_playing %}
+                    <span class="status-pill">{{ '● LIVE' if is_live else 'RECENT' }}</span>
+                    {% endif %}
+                  </div>
+                  <h1>{{track_name}}</h1>
+                  <p>{{track_artist}}</p>
+                </div>
+                {% if eq_bars_html %}
+                <div class="bar-container">{{eq_bars_html|safe}}</div>
+                {% endif %}
+              </div>
+              <div class="history-list">
+                {% for item in history_items %}
+                <div class="history-row">
+                  <span class="history-row-title">{{ '● ' if item.is_live else '' }}{{ item.name }}</span>
+                  <span class="history-row-artist">{{ item.artist }}</span>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            {% else %}
+            {% if base_64_scan_code and layout == 'card' %}
+            <div class="scan-wrap">
+              <img
+                class="scan-code"
+                src="data:image/png;base64, {{base_64_scan_code}}"
+                alt="Scan Code"
+              />
+            </div>
+            {% endif %}
+            <aside>
+              <img
+                class="cover"
+                src="data:image/png;base64, {{base_64_track_image}}"
+                alt="Cover Image"
+              />
+              <section>
+                <div class="info">
+                  {% if layout != 'compact' %}
+                  <div class="meta-row">
+                    <span class="platform-icon" aria-hidden="true">{{ platform_svg(source_name, 16) }}</span>
+                    {% if is_playing %}
+                    <span class="status-pill">{{ '● LIVE' if is_live else 'RECENT' }}</span>
+                    {% endif %}
+                  </div>
+                  {% endif %}
+                  <div class="top">
+                    {% if layout == 'compact' %}
+                    <span class="platform-icon" aria-hidden="true">{{ platform_svg(source_name, 15) }}</span>
+                    {% endif %}
+                    <h1>{{track_name}}</h1>
+                  </div>
+                  <p>{{track_artist}}</p>
+                </div>
+                {% if eq_bars_html %}
+                <div class="bar-container">{{eq_bars_html|safe}}</div>
+                {% endif %}
+              </section>
+            </aside>
+            {% endif %}
+          </div>
+          {% if show_progress %}
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" style="width: {{ progress_pct }}%; background: {{ progress_color }};"></div>
+          </div>
+          {% endif %}
+        </main>
+      </a>
+    </div>
+  </foreignObject>
 </svg>
