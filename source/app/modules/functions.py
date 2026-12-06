@@ -187,3 +187,67 @@ class SpotifyAPI:
         return {} if response.status_code == 204 else response_json_object(response)
 
 
+class LastFMAPI:
+    def __init__(self, api_key: str, username: str):
+        self.api_key = api_key
+        self.username = username
+
+    def get_recent_tracks(self, limit: int = 1) -> dict[str, Any]:
+        """Get the most recent tracks for the user."""
+        params: dict[str, str] = {
+            "method": "user.getrecenttracks",
+            "user": self.username,
+            "api_key": self.api_key,
+            "format": "json",
+            "limit": str(max(1, min(limit, 10))),
+        }
+        response = request_with_retry(
+            lambda: HTTP_SESSION.get(
+                url="https://ws.audioscrobbler.com/2.0/",
+                params=params,
+                timeout=HTTP_TIMEOUT_SECONDS,
+            )
+        )
+        data = response_json_object(response)
+        if "error" in data:
+            raise RuntimeError(
+                f"Last.fm API error {data.get('error')}: {data.get('message', 'Unknown error')}"
+            )
+        return data
+
+
+class ListenBrainzAPI:
+    BASE_URL = "https://api.listenbrainz.org/1"
+
+    def __init__(self, username: str):
+        self.username = username
+        self._encoded_user = quote(username, safe="")
+
+    def get_playing_now(self) -> dict[str, Any]:
+        """Get the currently playing track from ListenBrainz."""
+        response = request_with_retry(
+            lambda: HTTP_SESSION.get(
+                url=f"{self.BASE_URL}/user/{self._encoded_user}/playing-now",
+                timeout=HTTP_TIMEOUT_SECONDS,
+            )
+        )
+        try:
+            return response_json_object(response)
+        except ValueError:
+            return {}
+
+    def get_recent_listens(self, count: int = 1) -> dict[str, Any]:
+        """Get the most recent listens from ListenBrainz."""
+        response = request_with_retry(
+            lambda: HTTP_SESSION.get(
+                url=f"{self.BASE_URL}/user/{self._encoded_user}/listens",
+                params={"count": str(max(1, min(count, 10)))},
+                timeout=HTTP_TIMEOUT_SECONDS,
+            )
+        )
+        try:
+            return response_json_object(response)
+        except ValueError:
+            return {}
+
+
