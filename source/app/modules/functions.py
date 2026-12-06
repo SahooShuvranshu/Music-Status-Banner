@@ -894,3 +894,53 @@ def _fetch_track_with_provider(
     )
 
 
+def get_base_64_track_image_with_url(
+    track: dict[str, Any], is_playing: bool = True
+) -> tuple[str, str | None]:
+    """Get Base64 track artwork and the resolved URL used (with iTunes/placeholder fallback)."""
+    album = track.get("album")
+    images = album.get("images", []) if isinstance(album, dict) else []
+    if images and is_playing:
+        first_img = images[min(1, len(images) - 1)]
+        album_image_url: str = first_img.get("url", "") if isinstance(first_img, dict) else ""
+        if not album_image_url:
+            return BASE_64.PLACEHOLDER_IMAGE, None
+        try:
+            return ImageLoader.load_base_64_image_from_url(album_image_url), album_image_url
+        except (RequestException, OSError, ValueError, RuntimeError) as exc:
+            logger.debug("Primary track cover fetch failed (%s): %s", album_image_url, exc)
+            track_name = str(track.get("name") or "")
+            artists = track.get("artists") or []
+            artist_name = str(artists[0].get("name") or "") if artists and isinstance(artists[0], dict) else ""
+            spotify_track_id = str(track.get("id") or "")
+            fallback_urls = []
+            if spotify_track_id:
+                fallback_urls.append(get_spotify_oembed_cover_art(spotify_track_id))
+            fallback_urls.append(get_itunes_cover_art(artist_name, track_name))
+            fallback_urls.append(get_deezer_cover_art(artist_name, track_name))
+            for fallback_url in fallback_urls:
+                if not fallback_url or fallback_url == album_image_url:
+                    continue
+                try:
+                    return ImageLoader.load_base_64_image_from_url(fallback_url), fallback_url
+                except (RequestException, OSError, ValueError, RuntimeError) as fallback_exc:
+                    logger.debug("Fallback cover fetch failed (%s): %s", fallback_url, fallback_exc)
+            return BASE_64.PLACEHOLDER_IMAGE, None
+    return BASE_64.SPOTIFY_LOGO, None
+
+
+def get_base_64_track_image(track: dict[str, Any], is_playing: bool = True) -> str:
+    """Get the Base64 encoded image from a track, falling back to iTunes or placeholder."""
+    encoded, _ = get_base_64_track_image_with_url(track, is_playing=is_playing)
+    return encoded
+
+
+def get_base_64_scan_code(spotify_uri: str, background: str, foreground: str) -> str:
+    """Get the track (scan) code for a song in Base64."""
+    try:
+        scan_code_url = f"https://scannables.scdn.co/uri/plain/png/{background}/{foreground}/500/{spotify_uri}"
+        return ImageLoader.load_base_64_image_from_url(scan_code_url)
+    except RequestException:
+        return BASE_64.PLACEHOLDER_SCAN_CODE
+
+
