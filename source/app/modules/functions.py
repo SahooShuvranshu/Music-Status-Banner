@@ -103,7 +103,9 @@ BASE64_CACHE: TTLCache[str] = TTLCache(CACHE_MAX_ITEMS, CACHE_TTL_SECONDS)
 COLOR_CACHE: TTLCache[str] = TTLCache(CACHE_MAX_ITEMS, ART_CACHE_TTL_SECONDS)
 TRACK_CACHE: TTLCache[tuple[dict[str, Any], str]] = TTLCache(CACHE_MAX_ITEMS, TRACK_CACHE_TTL_SECONDS)
 ART_URL_CACHE: TTLCache[str] = TTLCache(CACHE_MAX_ITEMS, ART_CACHE_TTL_SECONDS)
+ART_MISS_CACHE: TTLCache[str] = TTLCache(CACHE_MAX_ITEMS, 120)
 SPOTIFY_TOKEN_CACHE: TTLCache[str] = TTLCache(64, 3600)
+COVER_ART_TIMEOUT_SECONDS: float = 3.5
 
 
 def get_cached_base64(cache_key: str) -> str | None:
@@ -505,8 +507,49 @@ def _primary_artist(artist: str) -> str:
     """Return the lead artist name without featured or secondary collaborators."""
     if not artist:
         return ""
-    parts = re.split(r"\s*[,&/]\s*|\s+(?:feat\.?|ft\.?|with|x)\s+", artist.strip(), maxsplit=1, flags=re.IGNORECASE)
+    parts = re.split(r"\s*[,&/]\s*|\s+(?:feat\.?|ft\.?|with|x|and)\s+", artist.strip(), maxsplit=1, flags=re.IGNORECASE)
     return parts[0].strip() if parts else artist.strip()
+
+
+def _cover_search_candidates(artist: str, track_name: str) -> list[tuple[str, str]]:
+    """Build ordered, deduplicated (artist, song) candidates for cover art lookup."""
+    base_title = re.sub(r"\s*\|.*$", "", track_name.strip()).strip()
+    cleaned_track = clean_track_title(base_title, artist)
+    cleaned_track = re.sub(r"\s*[\(\[].*?[\)\]]", "", cleaned_track).strip() or cleaned_track
+
+    title_artist = ""
+    song_part = cleaned_track
+    if " - " in cleaned_track:
+        left, right = cleaned_track.split(" - ", 1)
+        if right.strip():
+            title_artist = _primary_artist(left.strip())
+            song_part = right.strip()
+
+    artist_tokens = [
+        tok.strip()
+        for tok in re.split(r"\s*[,&/]\s*|\s+(?:feat\.?|ft\.?|with|x|and)\s+", artist.strip(), flags=re.IGNORECASE)
+        if tok.strip()
+    ]
+
+    raw_pairs: list[tuple[str, str]] = [
+        (artist.strip(), cleaned_track),
+        (artist_tokens[0] if artist_tokens else "", song_part),
+    ]
+    if len(artist_tokens) > 1:
+        raw_pairs.append((artist_tokens[-1], song_part))
+    if title_artist:
+        raw_pairs.append((title_artist, song_part))
+    if len(song_part) >= 4:
+        raw_pairs.append(("", song_part))
+
+    candidates: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for a, s in raw_pairs:
+        key = (a.lower(), s.lower())
+        if (a or s) and key not in seen:
+            seen.add(key)
+            candidates.append((a, s))
+    return candidates[:5]
 
 
 def get_itunes_cover_art(artist: str, track_name: str) -> str:
@@ -518,16 +561,17 @@ def get_itunes_cover_art(artist: str, track_name: str) -> str:
     cached = ART_URL_CACHE.get(cache_key)
     if cached is not None:
         return cached
-    primary = _primary_artist(artist)
-    queries = [f"{artist} {cleaned_track}".strip()]
-    if primary and primary.lower() != artist.lower():
-        queries.append(f"{primary} {cleaned_track}".strip())
-    for term in queries:
+    if ART_MISS_CACHE.get(cache_key) is not None:
+        return ""
+    for cand_artist, cand_song in _cover_search_candidates(artist, track_name):
+        term = f"{cand_artist} {cand_song}".strip()
+        if not term:
+            continue
         try:
             response = HTTP_SESSION.get(
                 url="https://itunes.apple.com/search",
                 params={"term": term, "entity": "song", "limit": "1"},
-                timeout=HTTP_TIMEOUT_SECONDS,
+                timeout=COVER_ART_TIMEOUT_SECONDS,
             )
             response.raise_for_status()
             results = response_json_object(response).get("results", [])
@@ -539,6 +583,7 @@ def get_itunes_cover_art(artist: str, track_name: str) -> str:
                     return hd_url
         except (RequestException, ValueError):
             continue
+    ART_MISS_CACHE.set(cache_key, "")
     return ""
 
 
@@ -551,19 +596,21 @@ def get_deezer_cover_art(artist: str, track_name: str) -> str:
     cached = ART_URL_CACHE.get(cache_key)
     if cached is not None:
         return cached
-    primary = _primary_artist(artist)
+    if ART_MISS_CACHE.get(cache_key) is not None:
+        return ""
     queries: list[str] = []
-    if artist and cleaned_track:
-        queries.append(f'artist:"{artist}" track:"{cleaned_track}"')
-    if primary and cleaned_track and primary.lower() != artist.lower():
-        queries.append(f'artist:"{primary}" track:"{cleaned_track}"')
-    queries.append(f"{primary or artist} {cleaned_track}".strip())
-    for query in queries:
+    for cand_artist, cand_song in _cover_search_candidates(artist, track_name):
+        if cand_artist and cand_song:
+            queries.append(f'artist:"{cand_artist}" track:"{cand_song}"')
+            queries.append(f"{cand_artist} {cand_song}")
+        elif cand_song:
+            queries.append(cand_song)
+    for query in dict.fromkeys(queries):
         try:
             response = HTTP_SESSION.get(
                 url="https://api.deezer.com/search",
                 params={"q": query, "limit": "1"},
-                timeout=HTTP_TIMEOUT_SECONDS,
+                timeout=COVER_ART_TIMEOUT_SECONDS,
             )
             response.raise_for_status()
             results = response_json_object(response).get("data", [])
@@ -576,6 +623,45 @@ def get_deezer_cover_art(artist: str, track_name: str) -> str:
                         return art_url
         except (RequestException, ValueError, TypeError):
             continue
+    ART_MISS_CACHE.set(cache_key, "")
+    return ""
+
+
+def get_musicbrainz_cover_art(artist: str, track_name: str) -> str:
+    """Fetch Cover Art Archive URL via MusicBrainz recording search (cached)."""
+    candidates = _cover_search_candidates(artist, track_name)
+    if not candidates:
+        return ""
+    cand_artist, cand_song = candidates[1] if len(candidates) > 1 and candidates[1][0] else candidates[0]
+    if not cand_song:
+        return ""
+    cache_key = f"mb:{cand_artist.lower()}:{cand_song.lower()}"
+    cached = ART_URL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    if ART_MISS_CACHE.get(cache_key) is not None:
+        return ""
+    mb_query = f'recording:"{cand_song}" AND artist:"{cand_artist}"' if cand_artist else f'recording:"{cand_song}"'
+    try:
+        response = HTTP_SESSION.get(
+            url="https://musicbrainz.org/ws/2/recording/",
+            params={"query": mb_query, "fmt": "json", "limit": "1"},
+            headers={"User-Agent": "MusicStatusBanner/1.0 (https://github.com/SahooShuvranshu/Music-Status-Banner)"},
+            timeout=COVER_ART_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        recordings = response_json_object(response).get("recordings", [])
+        if recordings and isinstance(recordings[0], dict):
+            releases = recordings[0].get("releases") or []
+            if releases and isinstance(releases[0], dict):
+                rel_id = releases[0].get("id")
+                if isinstance(rel_id, str) and rel_id:
+                    art_url = f"https://coverartarchive.org/release/{rel_id}/front-250"
+                    ART_URL_CACHE.set(cache_key, art_url)
+                    return art_url
+    except (RequestException, ValueError, TypeError):
+        pass
+    ART_MISS_CACHE.set(cache_key, "")
     return ""
 
 
@@ -715,6 +801,8 @@ def normalize_listenbrainz_track(listen: dict[str, Any], is_live: bool = False) 
         image_url = get_itunes_cover_art(artist_name, track_name)
     if not image_url:
         image_url = get_deezer_cover_art(artist_name, track_name)
+    if not image_url:
+        image_url = get_musicbrainz_cover_art(artist_name, track_name)
 
     album_images = [{"url": image_url}] * 3 if image_url else []
     raw_listened_at = listen.get("listened_at")
@@ -949,6 +1037,7 @@ def get_base_64_track_image_with_url(
         fallback_urls.append(get_soundcloud_cover_art(origin_url))
     fallback_urls.append(get_itunes_cover_art(artist_name, track_name))
     fallback_urls.append(get_deezer_cover_art(artist_name, track_name))
+    fallback_urls.append(get_musicbrainz_cover_art(artist_name, track_name))
     for fallback_url in fallback_urls:
         if not fallback_url or fallback_url == album_image_url:
             continue
