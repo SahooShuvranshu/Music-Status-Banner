@@ -767,11 +767,22 @@ def normalize_listenbrainz_track(listen: dict[str, Any], is_live: bool = False) 
     if not isinstance(mbid_mapping, dict):
         mbid_mapping = {}
 
-    origin_url = str(additional_info.get("origin_url") or "")
-    music_service = str(
-        additional_info.get("music_service_name") or additional_info.get("music_service") or ""
+    origin_url = str(additional_info.get("origin_url") or additional_info.get("spotify_id") or "")
+    music_service = " ".join(
+        str(part)
+        for part in (
+            additional_info.get("music_service_name"),
+            additional_info.get("music_service"),
+            additional_info.get("media_player"),
+        )
+        if part
     )
     detected_source = detect_music_source(origin_url, music_service, "listenbrainz")
+    if detected_source == "listenbrainz" and (
+        re.search(r"\b(?:official\s+(?:music|lyric)?\s*video|lyric\s+video)\b", track_name, re.IGNORECASE)
+        or " | " in track_name
+    ):
+        detected_source = "youtube"
 
     release_mbid = (
         mbid_mapping.get("caa_release_mbid")
