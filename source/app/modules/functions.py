@@ -944,3 +944,229 @@ def get_base_64_scan_code(spotify_uri: str, background: str, foreground: str) ->
         return BASE_64.PLACEHOLDER_SCAN_CODE
 
 
+def prepare_widget_template_variables(
+    parsed_args: ParsedArgs, track: dict[str, Any], provider: str
+) -> dict[str, Any]:
+    # Handle case where no track data is available
+    is_playing = bool(track)
+    if not track:
+        track = {
+            "name": "Not Listening Anything",
+            "artists": [{"name": {"spotify": "Spotify", "listenbrainz": "ListenBrainz"}.get(provider, "Last.fm")}],
+            "uri": "spotify:track:default",
+            "album": {"images": []}
+        }
+
+    track_name = str(track.get("name") or "Unknown Track")
+    artists = track.get("artists") or []
+    first_artist = artists[0] if artists and isinstance(artists[0], dict) else {}
+    track_artist = str(first_artist.get("name") or "Unknown Artist")
+    if parsed_args.clean_title and is_playing:
+        track_name = clean_track_title(track_name, track_artist)
+    base_64_track_image, resolved_image_url = get_base_64_track_image_with_url(
+        track, is_playing=is_playing
+    )
+
+    # Extract dynamic color if adaptive is true using the already-loaded image
+    eq_color = parsed_args.eq_color
+    dominant_color = None
+    if parsed_args.adaptive and is_playing and resolved_image_url:
+        dominant_color = COLOR_CACHE.get(resolved_image_url)
+        if dominant_color is None:
+            try:
+                dominant_color = ImageLoader.extract_dominant_color(
+                    b64decode(base_64_track_image)
+                )
+            except (ValueError, OSError):
+                dominant_color = COLORS.SPOTIFY_GREEN
+            COLOR_CACHE.set(resolved_image_url, dominant_color)
+        if eq_color != "rainbow":
+            eq_color = dominant_color
+
+    eq_bars_html = WidgetGenerator.generate_eq_bars_html(
+        parsed_args.bar_count,
+        eq_color,
+        is_playing=is_playing,
+        seed=f"{track_name}:{track_artist}",
+        eq_style=parsed_args.eq_style,
+        layout=parsed_args.layout,
+    )
+    source_name = (
+        parsed_args.source.value
+        if parsed_args.source != SOURCE.AUTO
+        else str(track.get("detected_source") or provider)
+    )
+    is_live = bool(track.get("is_live", provider == "spotify" and is_playing))
+    spotify_uri = track.get("uri") if isinstance(track.get("uri"), str) else None
+    if parsed_args.scan and spotify_uri and is_playing:
+        base_64_scan_code = get_base_64_scan_code(
+            spotify_uri,
+            parsed_args.scan_color_background,
+            parsed_args.scan_color_foreground,
+        )
+    else:
+        base_64_scan_code = ""
+    spin = parsed_args.spin if is_playing else False
+    logo = BASE_64.SPOTIFY_LOGO
+    
+    # Text Color and Background Logic
+    title_color = parsed_args.title_color
+    subtitle_color = parsed_args.subtitle_color
+    background_color = parsed_args.main_background_color
+
+    # If we have an adaptive background (Glass + Adaptive OR Blur), calculate contrast
+    if dominant_color and (parsed_args.theme.value == "glass" or parsed_args.blur):
+        r = int(dominant_color[0:2], 16)
+        g = int(dominant_color[2:4], 16)
+        b = int(dominant_color[4:6], 16)
+
+        # Update background if in glass theme
+        if parsed_args.theme.value == "glass":
+            background_color = f"rgba({r}, {g}, {b}, 0.5)"
+
+        # Perceived brightness formula
+        brightness = (r * 299 + g * 587 + b * 114) / 1000
+        if brightness > 140:  # Light background -> Dark text
+            title_color = COLORS.BLACK
+            subtitle_color = "rgba(0, 0, 0, 0.7)"
+        else:  # Dark background -> Light text
+            title_color = COLORS.WHITE
+            subtitle_color = "rgba(255, 255, 255, 0.7)"
+    elif parsed_args.blur:
+        title_color = COLORS.WHITE
+        subtitle_color = "rgba(255, 255, 255, 0.75)"
+    
+    # Final Color Formatting for CSS
+    if len(title_color) == 6 and not any(c in title_color for c in "(#,"):
+        title_color = f"#{title_color}"
+        
+    if len(subtitle_color) == 6 and not any(c in subtitle_color for c in "(#,"):
+        subtitle_color = f"#{subtitle_color}"
+        
+    if len(background_color) == 6 and not any(c in background_color for c in "(#,"):
+        background_color = f"#{background_color}"
+
+    duration_ms = int(track.get("duration_ms") or 0) if isinstance(track.get("duration_ms"), (int, float)) else 0
+    progress_ms = int(track.get("progress_ms") or 0) if isinstance(track.get("progress_ms"), (int, float)) else 0
+    show_progress = bool(parsed_args.progress and is_playing and duration_ms > 0)
+    if show_progress:
+        raw_pct = (progress_ms / duration_ms) * 100.0 if is_live else 100.0
+        progress_pct = round(min(100.0, max(2.0, raw_pct)), 1)
+    else:
+        progress_pct = 0.0
+
+    progress_color = (
+        f"#{eq_color}" if eq_color != "rainbow" and not eq_color.startswith("#") else "#1ED760"
+    )
+
+    return {
+        "eq_bars_html": eq_bars_html,
+        "track_name": track_name,
+        "track_artist": track_artist,
+        "base_64_track_image": base_64_track_image,
+        "base_64_scan_code": base_64_scan_code,
+        "is_playing": is_playing,
+        "is_live": is_live,
+        "spin": spin,
+        "blur": parsed_args.blur,
+        "show_progress": show_progress,
+        "progress_pct": progress_pct,
+        "progress_color": progress_color,
+        "logo": logo,
+        "provider": provider,
+        "source_name": source_name,
+        "layout": parsed_args.layout.value,
+        "eq_style": parsed_args.eq_style.value,
+        "width": parsed_args.width,
+        "height": parsed_args.widget_height,
+        "title_color": title_color,
+        "subtitle_color": subtitle_color,
+        "background_color": background_color,
+        "theme": parsed_args.theme.value,
+        "history_items": [],
+    }
+
+
+def _extract_track_summary(
+    item: dict[str, Any], default_source: str, clean_titles: bool = False
+) -> dict[str, Any]:
+    """Extract compact display fields for a single history row."""
+    name = str(item.get("name") or "Unknown Track")
+    artists = item.get("artists") or []
+    first_artist = artists[0] if artists and isinstance(artists[0], dict) else {}
+    artist = str(first_artist.get("name") or "Unknown Artist")
+    if clean_titles:
+        name = clean_track_title(name, artist)
+    return {
+        "name": name,
+        "artist": artist,
+        "is_live": bool(item.get("is_live", False)),
+        "source_name": str(item.get("detected_source") or default_source),
+    }
+
+
+def get_history_items(
+    provider: str,
+    primary_track: dict[str, Any],
+    parsed_args: ParsedArgs,
+    limit: int = 4,
+) -> list[dict[str, Any]]:
+    """Fetch up to `limit` recent tracks for `layout=history`."""
+    raw_items: list[dict[str, Any]] = []
+    if primary_track:
+        raw_items.append(primary_track)
+
+    try:
+        if provider == "spotify" and ENV_VARS.has_spotify():
+            sp_api = SpotifyAPI(
+                client_id=ENV_VARS.CLIENT_ID or "",
+                client_secret=ENV_VARS.CLIENT_SECRET or "",
+                refresh_token=ENV_VARS.REFRESH_TOKEN or "",
+            )
+            recent = sp_api.make_request(f"me/player/recently-played?limit={limit}")
+            for entry in recent.get("items", []):
+                tr = entry.get("track") if isinstance(entry, dict) else None
+                if isinstance(tr, dict):
+                    raw_items.append({**tr, "is_live": False})
+        elif provider == "listenbrainz":
+            lb_user = parsed_args.username or ENV_VARS.LISTENBRAINZ_USERNAME
+            if lb_user:
+                lb_api = ListenBrainzAPI(username=lb_user)
+                listens = lb_api.get_recent_listens(count=limit).get("payload", {}).get("listens", [])
+                for listen in listens:
+                    if isinstance(listen, dict):
+                        raw_items.append(normalize_listenbrainz_track(listen, is_live=False))
+        elif provider == "lastfm" and ENV_VARS.has_lastfm():
+            lfm_api = LastFMAPI(
+                api_key=ENV_VARS.LASTFM_API_KEY or "",
+                username=ENV_VARS.LASTFM_USERNAME or "",
+            )
+            tracks = lfm_api.get_recent_tracks(limit=limit).get("recenttracks", {}).get("track", [])
+            if isinstance(tracks, dict):
+                tracks = [tracks]
+            for tr in tracks:
+                if isinstance(tr, dict):
+                    norm = normalize_lastfm_track(tr)
+                    norm["is_live"] = tr.get("@attr", {}).get("nowplaying") == "true"
+                    raw_items.append(norm)
+    except (RequestException, RuntimeError, ValueError):
+        pass
+
+    deduped: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for item in raw_items:
+        summary = _extract_track_summary(
+            item,
+            default_source=parsed_args.source.value if parsed_args.source != SOURCE.AUTO else provider,
+            clean_titles=parsed_args.clean_title,
+        )
+        key = (summary["name"].lower(), summary["artist"].lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(summary)
+        if len(deduped) >= limit:
+            break
+    return deduped
+
+
