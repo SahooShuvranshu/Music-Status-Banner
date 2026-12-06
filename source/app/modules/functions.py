@@ -501,6 +501,14 @@ def get_lastfm_track(lastfm_api: LastFMAPI, recently_playing: bool = False) -> d
     return normalized
 
 
+def _primary_artist(artist: str) -> str:
+    """Return the lead artist name without featured or secondary collaborators."""
+    if not artist:
+        return ""
+    parts = re.split(r"\s*[,&/]\s*|\s+(?:feat\.?|ft\.?|with|x)\s+", artist.strip(), maxsplit=1, flags=re.IGNORECASE)
+    return parts[0].strip() if parts else artist.strip()
+
+
 def get_itunes_cover_art(artist: str, track_name: str) -> str:
     """Fetch album art URL from the free, keyless iTunes Search API (cached)."""
     cleaned_track = clean_track_title(track_name, artist)
@@ -510,22 +518,27 @@ def get_itunes_cover_art(artist: str, track_name: str) -> str:
     cached = ART_URL_CACHE.get(cache_key)
     if cached is not None:
         return cached
-    try:
-        response = HTTP_SESSION.get(
-            url="https://itunes.apple.com/search",
-            params={"term": f"{artist} {cleaned_track}".strip(), "entity": "song", "limit": "1"},
-            timeout=HTTP_TIMEOUT_SECONDS,
-        )
-        response.raise_for_status()
-        results = response_json_object(response).get("results", [])
-        if results and isinstance(results[0], dict):
-            art_url = results[0].get("artworkUrl100", "")
-            if isinstance(art_url, str) and art_url:
-                hd_url = art_url.replace("100x100bb", "600x600bb")
-                ART_URL_CACHE.set(cache_key, hd_url)
-                return hd_url
-    except (RequestException, ValueError):
-        return ""
+    primary = _primary_artist(artist)
+    queries = [f"{artist} {cleaned_track}".strip()]
+    if primary and primary.lower() != artist.lower():
+        queries.append(f"{primary} {cleaned_track}".strip())
+    for term in queries:
+        try:
+            response = HTTP_SESSION.get(
+                url="https://itunes.apple.com/search",
+                params={"term": term, "entity": "song", "limit": "1"},
+                timeout=HTTP_TIMEOUT_SECONDS,
+            )
+            response.raise_for_status()
+            results = response_json_object(response).get("results", [])
+            if results and isinstance(results[0], dict):
+                art_url = results[0].get("artworkUrl100", "")
+                if isinstance(art_url, str) and art_url:
+                    hd_url = art_url.replace("100x100bb", "600x600bb")
+                    ART_URL_CACHE.set(cache_key, hd_url)
+                    return hd_url
+        except (RequestException, ValueError):
+            continue
     return ""
 
 
@@ -538,24 +551,31 @@ def get_deezer_cover_art(artist: str, track_name: str) -> str:
     cached = ART_URL_CACHE.get(cache_key)
     if cached is not None:
         return cached
-    query = f'artist:"{artist}" track:"{cleaned_track}"' if artist and cleaned_track else f"{artist} {cleaned_track}".strip()
-    try:
-        response = HTTP_SESSION.get(
-            url="https://api.deezer.com/search",
-            params={"q": query, "limit": "1"},
-            timeout=HTTP_TIMEOUT_SECONDS,
-        )
-        response.raise_for_status()
-        results = response_json_object(response).get("data", [])
-        if results and isinstance(results[0], dict):
-            album = results[0].get("album") or {}
-            if isinstance(album, dict):
-                art_url = album.get("cover_big") or album.get("cover_medium") or album.get("cover") or ""
-                if isinstance(art_url, str) and art_url.startswith("https://"):
-                    ART_URL_CACHE.set(cache_key, art_url)
-                    return art_url
-    except (RequestException, ValueError, TypeError):
-        return ""
+    primary = _primary_artist(artist)
+    queries: list[str] = []
+    if artist and cleaned_track:
+        queries.append(f'artist:"{artist}" track:"{cleaned_track}"')
+    if primary and cleaned_track and primary.lower() != artist.lower():
+        queries.append(f'artist:"{primary}" track:"{cleaned_track}"')
+    queries.append(f"{primary or artist} {cleaned_track}".strip())
+    for query in queries:
+        try:
+            response = HTTP_SESSION.get(
+                url="https://api.deezer.com/search",
+                params={"q": query, "limit": "1"},
+                timeout=HTTP_TIMEOUT_SECONDS,
+            )
+            response.raise_for_status()
+            results = response_json_object(response).get("data", [])
+            if results and isinstance(results[0], dict):
+                album = results[0].get("album") or {}
+                if isinstance(album, dict):
+                    art_url = album.get("cover_big") or album.get("cover_medium") or album.get("cover") or ""
+                    if isinstance(art_url, str) and art_url.startswith("https://"):
+                        ART_URL_CACHE.set(cache_key, art_url)
+                        return art_url
+        except (RequestException, ValueError, TypeError):
+            continue
     return ""
 
 
@@ -898,35 +918,45 @@ def get_base_64_track_image_with_url(
     track: dict[str, Any], is_playing: bool = True
 ) -> tuple[str, str | None]:
     """Get Base64 track artwork and the resolved URL used (with iTunes/placeholder fallback)."""
+    if not is_playing:
+        return BASE_64.SPOTIFY_LOGO, None
     album = track.get("album")
     images = album.get("images", []) if isinstance(album, dict) else []
-    if images and is_playing:
+    album_image_url = ""
+    if images:
         first_img = images[min(1, len(images) - 1)]
-        album_image_url: str = first_img.get("url", "") if isinstance(first_img, dict) else ""
-        if not album_image_url:
-            return BASE_64.PLACEHOLDER_IMAGE, None
+        album_image_url = first_img.get("url", "") if isinstance(first_img, dict) else ""
+    if album_image_url:
         try:
             return ImageLoader.load_base_64_image_from_url(album_image_url), album_image_url
         except (RequestException, OSError, ValueError, RuntimeError) as exc:
             logger.debug("Primary track cover fetch failed (%s): %s", album_image_url, exc)
-            track_name = str(track.get("name") or "")
-            artists = track.get("artists") or []
-            artist_name = str(artists[0].get("name") or "") if artists and isinstance(artists[0], dict) else ""
-            spotify_track_id = str(track.get("id") or "")
-            fallback_urls = []
-            if spotify_track_id:
-                fallback_urls.append(get_spotify_oembed_cover_art(spotify_track_id))
-            fallback_urls.append(get_itunes_cover_art(artist_name, track_name))
-            fallback_urls.append(get_deezer_cover_art(artist_name, track_name))
-            for fallback_url in fallback_urls:
-                if not fallback_url or fallback_url == album_image_url:
-                    continue
-                try:
-                    return ImageLoader.load_base_64_image_from_url(fallback_url), fallback_url
-                except (RequestException, OSError, ValueError, RuntimeError) as fallback_exc:
-                    logger.debug("Fallback cover fetch failed (%s): %s", fallback_url, fallback_exc)
-            return BASE_64.PLACEHOLDER_IMAGE, None
-    return BASE_64.SPOTIFY_LOGO, None
+
+    track_name = str(track.get("name") or "")
+    artists = track.get("artists") or []
+    artist_name = str(artists[0].get("name") or "") if artists and isinstance(artists[0], dict) else ""
+    spotify_track_id = str(track.get("id") or "")
+    raw_external_urls = track.get("external_urls")
+    external_urls = raw_external_urls if isinstance(raw_external_urls, dict) else {}
+    origin_url = str(external_urls.get("origin") or "")
+    fallback_urls = []
+    if spotify_track_id:
+        fallback_urls.append(get_spotify_oembed_cover_art(spotify_track_id))
+    yt_id = extract_youtube_video_id(origin_url)
+    if yt_id:
+        fallback_urls.append(f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg")
+    if origin_url and "soundcloud.com" in origin_url.lower():
+        fallback_urls.append(get_soundcloud_cover_art(origin_url))
+    fallback_urls.append(get_itunes_cover_art(artist_name, track_name))
+    fallback_urls.append(get_deezer_cover_art(artist_name, track_name))
+    for fallback_url in fallback_urls:
+        if not fallback_url or fallback_url == album_image_url:
+            continue
+        try:
+            return ImageLoader.load_base_64_image_from_url(fallback_url), fallback_url
+        except (RequestException, OSError, ValueError, RuntimeError) as fallback_exc:
+            logger.debug("Fallback cover fetch failed (%s): %s", fallback_url, fallback_exc)
+    return BASE_64.PLACEHOLDER_IMAGE, None
 
 
 def get_base_64_track_image(track: dict[str, Any], is_playing: bool = True) -> str:
