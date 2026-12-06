@@ -44,12 +44,27 @@ class TestMusicStatusBanner(unittest.TestCase):
         self.assertEqual(favicon.status_code, 200)
         self.assertEqual(favicon.mimetype, "image/svg+xml")
 
+        robots = self.client.get("/robots.txt")
+        self.assertEqual(robots.status_code, 200)
+        self.assertIn(b"Sitemap:", robots.data)
+
+        sitemap = self.client.get("/sitemap.xml")
+        self.assertEqual(sitemap.status_code, 200)
+        self.assertIn(b"<urlset", sitemap.data)
+
+        llms = self.client.get("/llms.txt")
+        self.assertEqual(llms.status_code, 200)
+        self.assertIn(b"# Music Status Banner", llms.data)
+
     def test_about_page(self) -> None:
         resp = self.client.get("/about")
         self.assertEqual(resp.status_code, 200)
         self.assertIn(b"Music Status Banner", resp.data)
         self.assertIn(b"ListenBrainz", resp.data)
         self.assertIn(b"contact@sahooshuvranshu.is-a.dev", resp.data)
+        self.assertIn(b'property="og:image"', resp.data)
+        self.assertIn(b'name="twitter:card"', resp.data)
+        self.assertIn(b'application/ld+json', resp.data)
         self.assertNotIn(b"Spotify Live Banner", resp.data)
         self.assertNotIn(b"tthn0", resp.data)
 

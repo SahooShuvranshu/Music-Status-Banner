@@ -1,0 +1,20 @@
+# Music Status Banner
+
+> Server-rendered monochrome liquid-glass SVG playback banners for GitHub profiles and websites.
+> Free and keyless with ListenBrainz; also supports Spotify Direct and Last.fm.
+
+## Key URLs
+- GitHub Pages Showcase: https://sahooshuvranshu.github.io/Music-Status-Banner/
+- Live Studio & Configurator: https://music-status-banner.vercel.app/about
+- SVG Widget Endpoint: https://music-status-banner.vercel.app/?username=YOUR_LISTENBRAINZ_USERNAME&theme=glass&adaptive=true
+- GitHub Repository: https://github.com/SahooShuvranshu/Music-Status-Banner
+- Release v1.0.0: https://github.com/SahooShuvranshu/Music-Status-Banner/releases/tag/v1.0.0
+
+## Query Parameters
+- `username`: ListenBrainz handle (keyless, no server setup needed)
+- `provider`: `auto` | `listenbrainz` | `spotify` | `lastfm`
+- `theme`: `default` | `dark` | `glass` | `tokyo` | `catppuccin` | `retro` | `apple`
+- `layout`: `card` | `compact` | `minimal` | `history`
+- `eq_style`: `bars` | `wave` | `glow`
+- `eq_color`: hex (e.g. `FFFFFF`) or `rainbow`
+- `adaptive`, `blur`, `spin`, `progress`, `clean_title`: `true` | `false`

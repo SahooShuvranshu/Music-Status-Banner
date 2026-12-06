@@ -122,6 +122,54 @@ def create_app() -> Flask:
         resp.headers["Cache-Control"] = "public, max-age=86400"
         return resp
 
+    @app.route("/robots.txt")
+    def robots_txt() -> Response:
+        body = (
+            "User-agent: *\n"
+            "Allow: /\n"
+            "Sitemap: https://music-status-banner.vercel.app/sitemap.xml\n"
+        )
+        resp = Response(response=body, mimetype="text/plain")
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+
+    @app.route("/sitemap.xml")
+    def sitemap_xml() -> Response:
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            "  <url><loc>https://music-status-banner.vercel.app/about</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n"
+            "  <url><loc>https://music-status-banner.vercel.app/</loc><changefreq>always</changefreq><priority>0.8</priority></url>\n"
+            "</urlset>\n"
+        )
+        resp = Response(response=xml, mimetype="application/xml")
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+
+    @app.route("/llms.txt")
+    def llms_txt() -> Response:
+        body = (
+            "# Music Status Banner\n\n"
+            "> Server-rendered monochrome liquid-glass SVG playback banners for GitHub profiles and websites.\n"
+            "> Free and keyless with ListenBrainz; also supports Spotify Direct and Last.fm.\n\n"
+            "## Key URLs\n"
+            "- Live Studio & Configurator: https://music-status-banner.vercel.app/about\n"
+            "- SVG Widget Endpoint: https://music-status-banner.vercel.app/?username=YOUR_LISTENBRAINZ_USERNAME&theme=glass&adaptive=true\n"
+            "- GitHub Repository: https://github.com/SahooShuvranshu/Music-Status-Banner\n"
+            "- Release v1.0.0: https://github.com/SahooShuvranshu/Music-Status-Banner/releases/tag/v1.0.0\n\n"
+            "## Query Parameters\n"
+            "- `username`: ListenBrainz handle (keyless, no server setup needed)\n"
+            "- `provider`: `auto` | `listenbrainz` | `spotify` | `lastfm`\n"
+            "- `theme`: `default` | `dark` | `glass` | `tokyo` | `catppuccin` | `retro` | `apple`\n"
+            "- `layout`: `card` | `compact` | `minimal` | `history`\n"
+            "- `eq_style`: `bars` | `wave` | `glow`\n"
+            "- `eq_color`: hex (e.g. `FFFFFF`) or `rainbow`\n"
+            "- `adaptive`, `blur`, `spin`, `progress`, `clean_title`: `true` | `false`\n"
+        )
+        resp = Response(response=body, mimetype="text/plain; charset=utf-8")
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+
     @app.route("/link")
     def link_alias() -> Response:
         """Backward-compatible alias for /about."""

@@ -3,10 +3,109 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Music Status Banner — Live SVG Music Widget</title>
-    <meta name="description" content="Black & white liquid glassmorphic SVG music status banners for GitHub profiles and websites. Powered by ListenBrainz (free & keyless), Spotify, and Last.fm." />
+    <title>Music Status Banner — Free &amp; Keyless Live SVG Music Widget for GitHub</title>
+    <meta name="description" content="Real-time monochrome liquid-glass SVG music status banners for GitHub profiles and websites. 100% free &amp; keyless with ListenBrainz, plus Spotify and Last.fm." />
+    <meta name="keywords" content="music status banner, github readme music widget, listenbrainz svg banner, spotify now playing svg, lastfm readme widget, liquid glassmorphism, svg music card, open source" />
+    <meta name="author" content="Shuvranshu Sekhar Sahoo" />
+    <meta name="application-name" content="Music Status Banner" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="theme-color" content="#050507" />
+    <link rel="canonical" href="https://sahooshuvranshu.github.io/Music-Status-Banner/" />
     <link rel="icon" type="image/png" href="./logo.png" />
+    <link rel="apple-touch-icon" href="./logo.png" />
+    <link rel="alternate" type="text/plain" title="LLM Context" href="./llms.txt" />
+
+    <!-- Open Graph / Facebook / LinkedIn -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Music Status Banner" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://sahooshuvranshu.github.io/Music-Status-Banner/" />
+    <meta property="og:title" content="Music Status Banner — Free &amp; Keyless Live SVG Music Widget" />
+    <meta property="og:description" content="Server-rendered monochrome liquid-glass SVG playback banners for GitHub profiles &amp; websites. Free &amp; keyless via ListenBrainz, plus Spotify &amp; Last.fm." />
+    <meta property="og:image" content="https://raw.githubusercontent.com/SahooShuvranshu/Music-Status-Banner/9530bec/Images/website-cover.png" />
+    <meta property="og:image:width" content="1000" />
+    <meta property="og:image:height" content="420" />
+    <meta property="og:image:alt" content="Music Status Banner Liquid Glassmorphism Studio and Live SVG Widget Preview" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@Its_Shuvranshu" />
+    <meta name="twitter:title" content="Music Status Banner — Free &amp; Keyless Live SVG Music Widget" />
+    <meta name="twitter:description" content="Real-time monochrome liquid-glass SVG playback banners for GitHub profiles &amp; websites. Powered by ListenBrainz (keyless), Spotify, and Last.fm." />
+    <meta name="twitter:image" content="https://raw.githubusercontent.com/SahooShuvranshu/Music-Status-Banner/9530bec/Images/website-cover.png" />
+    <meta name="twitter:image:alt" content="Music Status Banner Liquid Glassmorphism Studio and Live SVG Widget Preview" />
+
+    <!-- Structured Data (SEO / AEO / GEO) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "Music Status Banner",
+            "url": "https://sahooshuvranshu.github.io/Music-Status-Banner/",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Web",
+            "license": "https://opensource.org/licenses/MIT",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "description": "Server-rendered monochrome liquid-glass SVG playback banner for GitHub READMEs and personal websites. Supports keyless ListenBrainz, Spotify Direct, and Last.fm.",
+            "screenshot": "https://raw.githubusercontent.com/SahooShuvranshu/Music-Status-Banner/9530bec/Images/website-cover.png",
+            "softwareVersion": "1.0.0",
+            "codeRepository": "https://github.com/SahooShuvranshu/Music-Status-Banner",
+            "author": {
+              "@type": "Person",
+              "name": "Shuvranshu Sekhar Sahoo",
+              "url": "https://sahooshuvranshu.is-a.dev",
+              "sameAs": [
+                "https://github.com/SahooShuvranshu",
+                "https://twitter.com/Its_Shuvranshu"
+              ]
+            },
+            "featureList": [
+              "Free and keyless ListenBrainz integration",
+              "Multi-provider auto-selection across ListenBrainz, Spotify, and Last.fm",
+              "Multi-stage cover art fallback (Cover Art Archive, Spotify oEmbed, YouTube, SoundCloud, iTunes, Deezer, MusicBrainz)",
+              "7+ themes including Liquid Glass, Dark, Tokyo Night, Catppuccin, Retro, and Apple",
+              "Pure zero-JavaScript SVG output compatible with GitHub READMEs"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How do I add a live music banner to my GitHub README without API keys?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Embed https://music-status-banner.vercel.app/?username=YOUR_LISTENBRAINZ_USERNAME&theme=glass&adaptive=true as a Markdown image in your GitHub README. ListenBrainz is completely free and requires no API keys."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which music providers and platforms are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Music Status Banner supports ListenBrainz (keyless), Spotify Direct, and Last.fm, and automatically detects playback icons for Spotify, YouTube, YouTube Music, YMusic, SoundCloud, Apple Music, ListenBrainz, and Last.fm."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I self-host Music Status Banner?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Ready-to-use configurations are included for Vercel (root directory: source), Docker, Railway, Render, and Heroku."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <style>
       :root {
         color-scheme: dark;
