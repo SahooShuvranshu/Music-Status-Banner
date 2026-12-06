@@ -646,3 +646,109 @@ def detect_music_source(origin_url: str, music_service: str, default_source: str
     return default_source
 
 
+def normalize_listenbrainz_track(listen: dict[str, Any], is_live: bool = False) -> dict[str, Any]:
+    """Normalize ListenBrainz listen data to a Spotify-like shape."""
+    metadata = listen.get("track_metadata") or {}
+    if not isinstance(metadata, dict):
+        metadata = {}
+    track_name = str(metadata.get("track_name") or "No Track Playing")
+    artist_name = str(metadata.get("artist_name") or "ListenBrainz")
+
+    additional_info = metadata.get("additional_info") or {}
+    if not isinstance(additional_info, dict):
+        additional_info = {}
+    mbid_mapping = metadata.get("mbid_mapping") or {}
+    if not isinstance(mbid_mapping, dict):
+        mbid_mapping = {}
+
+    origin_url = str(additional_info.get("origin_url") or "")
+    music_service = str(
+        additional_info.get("music_service_name") or additional_info.get("music_service") or ""
+    )
+    detected_source = detect_music_source(origin_url, music_service, "listenbrainz")
+
+    release_mbid = (
+        mbid_mapping.get("caa_release_mbid")
+        or additional_info.get("release_mbid")
+        or mbid_mapping.get("release_mbid")
+    )
+    release_group_mbid = mbid_mapping.get("release_group_mbid")
+    spotify_raw = str(additional_info.get("spotify_id") or origin_url)
+    sp_match = SPOTIFY_TRACK_PATTERN.search(spotify_raw)
+    spotify_track_id = sp_match.group(1) if sp_match else None
+    spotify_uri = f"spotify:track:{spotify_track_id}" if spotify_track_id else None
+
+    image_url = ""
+    if release_mbid:
+        image_url = f"https://coverartarchive.org/release/{release_mbid}/front-250"
+    if not image_url and release_group_mbid:
+        image_url = f"https://coverartarchive.org/release-group/{release_group_mbid}/front-250"
+    if not image_url:
+        yt_id = extract_youtube_video_id(origin_url)
+        if yt_id:
+            image_url = f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg"
+    if not image_url and detected_source == "soundcloud":
+        image_url = get_soundcloud_cover_art(origin_url)
+    if not image_url and spotify_track_id:
+        image_url = get_spotify_oembed_cover_art(spotify_track_id)
+    if not image_url:
+        image_url = get_itunes_cover_art(artist_name, track_name)
+    if not image_url:
+        image_url = get_deezer_cover_art(artist_name, track_name)
+
+    album_images = [{"url": image_url}] * 3 if image_url else []
+    raw_listened_at = listen.get("listened_at")
+    try:
+        played_at = int(raw_listened_at or 0)
+    except (TypeError, ValueError):
+        played_at = 0
+    if is_live and played_at <= 0:
+        played_at = int(time())
+    raw_duration = additional_info.get("duration_ms") or (
+        int(additional_info["duration"]) * 1000
+        if isinstance(additional_info.get("duration"), (int, float))
+        else 0
+    )
+    try:
+        duration_ms = max(0, int(raw_duration or 0))
+    except (TypeError, ValueError):
+        duration_ms = 0
+    progress_ms = 0
+    if is_live and duration_ms > 0 and played_at > 0:
+        progress_ms = min(duration_ms, max(0, int((time() - played_at) * 1000)))
+
+    return {
+        "name": track_name,
+        "artists": [{"name": artist_name}],
+        "album": {"images": album_images},
+        "id": spotify_track_id,
+        "uri": spotify_uri,
+        "external_urls": {"origin": origin_url} if origin_url else {},
+        "detected_source": detected_source,
+        "is_live": is_live,
+        "played_at": played_at,
+        "duration_ms": duration_ms,
+        "progress_ms": progress_ms,
+    }
+
+
+def get_listenbrainz_track(
+    lb_api: ListenBrainzAPI, recently_playing: bool = False
+) -> dict[str, Any] | None:
+    """Get the currently playing or most recent track from ListenBrainz."""
+    now_data = lb_api.get_playing_now()
+    now_listens = now_data.get("payload", {}).get("listens", [])
+    if now_listens and isinstance(now_listens[0], dict):
+        return normalize_listenbrainz_track(now_listens[0], is_live=True)
+
+    if not recently_playing:
+        return None
+
+    recent_data = lb_api.get_recent_listens()
+    recent_listens = recent_data.get("payload", {}).get("listens", [])
+    if recent_listens and isinstance(recent_listens[0], dict):
+        return normalize_listenbrainz_track(recent_listens[0], is_live=False)
+
+    return None
+
+
